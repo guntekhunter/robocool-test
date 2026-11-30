@@ -174,6 +174,26 @@ interface HistoryItem {
   updated_at?: string;
 }
 
+interface OrderData {
+  id: string;
+  status: string;
+  payment_status: string;
+  payment_type?: string;
+  commission_mode?: string;
+  created_at: string;
+  image_before?: string | string[] | null;
+  image_after?: string | string[] | null;
+  creator?: { name: string } | null;
+  assigned_user?: { name: string } | null;
+  customer?: { name: string; phone: string; google_maps?: string; label?: string } | null;
+  service_orders?: ServiceOrder[];
+  sparepart_orders?: SparepartOrder[];
+  other_costs_orders?: OtherCostOrder[];
+  product_orders?: ProductOrder[];
+  complaint_schedules?: { id: string; date?: string; time?: string; complaint_schedule?: string; notes?: string }[];
+  order_history?: HistoryItem[];
+}
+
 export default function OrderDetail() {
   const { id } = useParams<{ id: string }>();
 
