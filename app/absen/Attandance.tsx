@@ -12,6 +12,8 @@ import {
   MapPinned,
   History,
   ShieldCheck,
+  AlertCircle,
+  X,
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import { getAttendance, getServerTime } from "@/app/fetch/get/fetch";
@@ -92,6 +94,20 @@ export default function AttendancePage() {
   const [locationStatus, setLocationStatus] = useState<string>("Mendeteksi lokasi...");
   const [detectingGps, setDetectingGps] = useState(false);
   const watchIdRef = useRef<number | null>(null);
+  // Notification banner state (replaces popup alert)
+  const [notification, setNotification] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
+  // Auto-dismiss notification after 4 seconds
+  useEffect(() => {
+    if (!notification) return;
+    const timer = setTimeout(() => {
+      setNotification(null);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [notification]);
 
   // Server Time Synchronization
   // serverOffsetMs = serverTimestamp - localDeviceTimestamp
@@ -313,31 +329,53 @@ export default function AttendancePage() {
   // Check In / Check Out Handler
   const handleAttendance = async () => {
     if (!userId) {
-      alert("Harap login terlebih dahulu untuk melakukan absensi.");
+      setNotification({
+        type: "error",
+        message: "Harap login terlebih dahulu untuk melakukan absensi.",
+      });
       return;
     }
 
     try {
       setLoading(true);
 
-      // Refresh GPS coordinate right at the moment of attendance
-      const loc = (await requestLocation()) || currentLocation;
+      // Gunakan lokasi realtime yang sudah di-cache oleh startGpsWatch jika ada
+      // Jika belum ada, ambil lokasi dengan timeout cepat (3 detik)
+      let loc = currentLocation;
+      if (!loc) {
+        loc = await Promise.race([
+          requestLocation(),
+          new Promise<{ latitude: number; longitude: number; accuracy: number } | null>(
+            (resolve) => setTimeout(() => resolve(null), 3000)
+          ),
+        ]);
+      }
 
       if (!checkedIn) {
         // Perform CHECK IN (Server automatically sets time & date from server clock)
-        await createAttendance({
+        const res = await createAttendance({
           user_id: userId,
-          attendance_date: "", // Server will overwrite with Asia/Jakarta server date
+          attendance_date: "", // Server will overwrite with server date
           check_in_latitude: loc?.latitude ?? null,
           check_in_longitude: loc?.longitude ?? null,
           check_in_accuracy: loc?.accuracy ?? null,
         });
 
-        await loadAttendanceData(userId);
-        alert("Check-in berhasil dicatat menggunakan waktu server!");
+        // Optimistic UI update: jika respons data ada, langsung set state tanpa tunggu re-fetch
+        if (res?.data?.data) {
+          setTodayRecord(res.data.data);
+          setHistoryList((prev) => [res.data.data, ...prev.filter((p) => p.id !== res.data.data.id)]);
+        } else {
+          await loadAttendanceData(userId);
+        }
+
+        setNotification({
+          type: "success",
+          message: "Check-in berhasil dicatat!",
+        });
       } else if (!checkedOut) {
         // Perform CHECK OUT (Server automatically sets check_out_at from server clock)
-        await updateAttendance({
+        const res = await updateAttendance({
           id: todayRecord?.id,
           user_id: userId,
           check_out_latitude: loc?.latitude ?? null,
@@ -345,12 +383,24 @@ export default function AttendancePage() {
           check_out_accuracy: loc?.accuracy ?? null,
         });
 
-        await loadAttendanceData(userId);
-        alert("Check-out berhasil dicatat menggunakan waktu server!");
+        if (res?.data?.data) {
+          setTodayRecord(res.data.data);
+          setHistoryList((prev) => [res.data.data, ...prev.filter((p) => p.id !== res.data.data.id)]);
+        } else {
+          await loadAttendanceData(userId);
+        }
+
+        setNotification({
+          type: "success",
+          message: "Check-out berhasil dicatat!",
+        });
       }
     } catch (err: any) {
       console.error("Gagal menyimpan absensi:", err);
-      alert(err?.response?.data?.error || "Gagal memproses absensi. Silakan coba lagi.");
+      setNotification({
+        type: "error",
+        message: err?.response?.data?.error || "Gagal memproses absensi. Silakan coba lagi.",
+      });
     } finally {
       setLoading(false);
     }
@@ -358,6 +408,34 @@ export default function AttendancePage() {
 
   return (
     <div className="min-h-screen bg-[#f6f8fc] px-4 py-6 sm:px-6 lg:px-8">
+      {/* Toast Notification Banner (replaces popup alert) */}
+      {notification && (
+        <div className="fixed top-4 right-4 left-4 z-50 mx-auto max-w-md animate-in fade-in slide-in-from-top-2">
+          <div
+            className={`flex items-center justify-between gap-2 rounded-xl p-3.5 shadow-lg border ${
+              notification.type === "success"
+                ? "bg-emerald-600 text-white border-emerald-700"
+                : "bg-rose-600 text-white border-rose-700"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {notification.type === "success" ? (
+                <CheckCircle2 size={18} className="shrink-0" />
+              ) : (
+                <AlertCircle size={18} className="shrink-0" />
+              )}
+              <span className="text-xs font-semibold">{notification.message}</span>
+            </div>
+            <button
+              onClick={() => setNotification(null)}
+              className="rounded p-1 text-white/80 hover:text-white"
+            >
+              <X size={15} />
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="mx-auto max-w-[1400px] space-y-5">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
