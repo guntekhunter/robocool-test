@@ -66,8 +66,12 @@ export default function Sidebar() {
     pathname === "/login" || pathname === "/" || pathname.startsWith("/login/");
 
   useEffect(() => {
-    // If on login / public landing page, skip initializing auth listener & fetching role
-    if (isLoginPage) return;
+    // If on login / public landing page, skip fetching role and clear previous state
+    if (isLoginPage) {
+      setUserRole(null);
+      setIsReady(true);
+      return;
+    }
 
     const supabase = getSupabaseBrowserClient();
 
@@ -116,7 +120,7 @@ export default function Sidebar() {
     return () => {
       subscription.unsubscribe();
     };
-  }, []);
+  }, [isLoginPage]);
 
   const handleLogout = async () => {
     const supabase = getSupabaseBrowserClient();
@@ -228,12 +232,32 @@ export default function Sidebar() {
         </aside>
       </div>
 
+      {/* Mobile Top Header (visible only on mobile: < md) */}
+      <header className="sticky top-0 z-40 flex h-14 w-full items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md shadow-xs md:hidden">
+        <Link href="/dashboard" className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#5555e7] text-white shadow-xs">
+            <Wrench size={18} strokeWidth={2.2} />
+          </div>
+          <span className="text-base font-bold text-[#5555e7]">Robocool</span>
+        </Link>
+
+        <button
+          onClick={handleLogout}
+          type="button"
+          title="Keluar Akun"
+          className="flex items-center gap-1.5 rounded-lg border border-rose-100 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-100 active:scale-95"
+        >
+          <LogOut size={15} strokeWidth={2} />
+          <span>Keluar</span>
+        </button>
+      </header>
+
       {/* Mobile Bottom Navigation Bar (visible only on mobile: < md) */}
       <nav
         aria-label="Mobile Navigation"
         className="fixed bottom-0 left-0 right-0 z-50 border-t border-slate-200 bg-white/95 backdrop-blur-md shadow-lg md:hidden"
       >
-        <div className="flex h-16 w-full items-center justify-around px-1">
+        <div className="flex h-16 w-full items-center justify-around px-1 overflow-x-auto">
           {visibleItems.map(({ label, shortLabel, icon: Icon, href }) => {
             const isActive =
               pathname === href ||
@@ -243,7 +267,7 @@ export default function Sidebar() {
               <Link
                 key={label}
                 href={href}
-                className={`flex flex-1 flex-col items-center justify-center py-1 transition-all ${
+                className={`flex flex-1 min-w-[56px] flex-col items-center justify-center py-1 transition-all ${
                   isActive
                     ? "text-blue-600"
                     : "text-slate-500 hover:text-slate-800"
@@ -270,6 +294,20 @@ export default function Sidebar() {
               </Link>
             );
           })}
+
+          {/* Tombol Keluar di Bottom Navigation */}
+          <button
+            onClick={handleLogout}
+            type="button"
+            className="flex flex-1 min-w-[56px] flex-col items-center justify-center py-1 text-slate-500 transition-all hover:text-rose-600 active:text-rose-600"
+          >
+            <div className="flex items-center justify-center rounded-full px-3 py-0.5 transition-all">
+              <LogOut size={20} strokeWidth={2} className="shrink-0" />
+            </div>
+            <span className="mt-0.5 text-[10px] tracking-tight truncate max-w-[64px] text-center font-normal">
+              Keluar
+            </span>
+          </button>
         </div>
       </nav>
     </>
