@@ -541,82 +541,6 @@ export default function AttendancePage() {
                 </p>
               </div>
 
-              {/* Location */}
-              <div className="rounded-xl border border-slate-200 p-3">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50">
-                    <MapPin size={17} className="text-blue-600" />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <h4 className="text-xs font-semibold text-slate-800">
-                      Lokasi Absensi
-                    </h4>
-                    <p className="mt-1 text-[10px] text-slate-500">
-                      {currentLocation
-                        ? `Koordinat: ${currentLocation.latitude.toFixed(5)}, ${currentLocation.longitude.toFixed(5)}`
-                        : "Lokasi GPS dicatat saat melakukan absensi."}
-                    </p>
-                  </div>
-
-                  <span
-                    className={`rounded-full px-2 py-1 text-[9px] font-medium ${
-                      currentLocation
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-amber-50 text-amber-700"
-                    }`}
-                  >
-                    {detectingGps
-                      ? "Mencari GPS..."
-                      : currentLocation
-                        ? "Terdeteksi"
-                        : "Belum terdeteksi"}
-                  </span>
-                </div>
-
-                {/* Map Preview or Coordinates Display */}
-                {currentLocation ? (
-                  <div className="mt-3 overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
-                    <iframe
-                      title="Lokasi Absensi"
-                      width="100%"
-                      height="160"
-                      className="border-0"
-                      loading="lazy"
-                      src={`https://maps.google.com/maps?q=${currentLocation.latitude},${currentLocation.longitude}&z=15&output=embed`}
-                    />
-                  </div>
-                ) : (
-                  <div className="mt-3 flex h-36 flex-col items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50">
-                    <MapPinned size={28} className="text-slate-300" />
-                    <p className="mt-2 text-[11px] font-medium text-slate-500">
-                      Pratinjau Peta
-                    </p>
-                    <p className="mt-1 text-center text-[9px] text-slate-400">
-                      {locationStatus}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => requestLocation()}
-                      className="mt-2 rounded bg-slate-200 px-2 py-1 text-[9px] font-medium text-slate-700 hover:bg-slate-300"
-                    >
-                      Perbarui Lokasi GPS
-                    </button>
-                  </div>
-                )}
-
-                <div className="mt-3 flex items-center justify-between">
-                  <span className="text-[10px] text-slate-500">
-                    Akurasi GPS
-                  </span>
-                  <span className="text-[10px] font-medium text-slate-700">
-                    {currentLocation?.accuracy != null
-                      ? `± ${currentLocation.accuracy} meter`
-                      : "--"}
-                  </span>
-                </div>
-              </div>
-
               {/* Attendance Button */}
               <button
                 onClick={handleAttendance}
@@ -742,21 +666,6 @@ export default function AttendancePage() {
                       <h4 className="text-xs font-semibold text-slate-800">
                         {formatHistoryDate(item.attendance_date)}
                       </h4>
-                      <p className="mt-1 flex items-center gap-1 text-[10px] text-slate-500">
-                        <MapPin size={10} />
-                        {item.check_in_latitude && item.check_in_longitude ? (
-                          <a
-                            href={`https://maps.google.com/?q=${item.check_in_latitude},${item.check_in_longitude}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-blue-600 hover:underline"
-                          >
-                            {item.check_in_latitude.toFixed(4)}, {item.check_in_longitude.toFixed(4)}
-                          </a>
-                        ) : (
-                          "Lokasi tidak tercatat"
-                        )}
-                      </p>
                     </div>
                   </div>
 

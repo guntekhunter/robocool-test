@@ -1199,7 +1199,7 @@ export default function AttendanceData() {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1000px] text-left">
+              <table className="w-full min-w-[700px] text-left">
                 <thead className="bg-slate-50">
                   <tr className="border-b border-slate-100">
                     {[
@@ -1207,8 +1207,6 @@ export default function AttendanceData() {
                       "TANGGAL",
                       "CHECK IN",
                       "CHECK OUT",
-                      "LOKASI MASUK",
-                      "LOKASI PULANG",
                       "STATUS",
                       "AKSI",
                     ].map((heading) => (
@@ -1271,36 +1269,6 @@ export default function AttendanceData() {
                           <Clock size={11} className="text-slate-400" />
                           {item.checkOut || "--:--"}
                         </span>
-                      </td>
-
-                      <td className="px-3 py-3">
-                        {item.checkInLocation ? (
-                          <button
-                            type="button"
-                            onClick={() => openMap(item.checkInLocation)}
-                            className="flex items-center gap-1 text-[10px] font-medium text-blue-600 hover:text-blue-800 cursor-pointer"
-                          >
-                            <MapPin size={12} />
-                            Lihat Peta
-                          </button>
-                        ) : (
-                          <span className="text-[10px] text-slate-400">--</span>
-                        )}
-                      </td>
-
-                      <td className="px-3 py-3">
-                        {item.checkOutLocation ? (
-                          <button
-                            type="button"
-                            onClick={() => openMap(item.checkOutLocation)}
-                            className="flex items-center gap-1 text-[10px] font-medium text-blue-600 hover:text-blue-800 cursor-pointer"
-                          >
-                            <MapPin size={12} />
-                            Lihat Peta
-                          </button>
-                        ) : (
-                          <span className="text-[10px] text-slate-400">--</span>
-                        )}
                       </td>
 
                       <td className="px-3 py-3">
