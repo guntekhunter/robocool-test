@@ -64,6 +64,12 @@ type BulkOrderPayload = {
     label: string | null;
     type: string;
   };
+  // Customer Address (for existing or new customer)
+  selected_address_id?: string | null;
+  new_address?: {
+    address_detail: string;
+    google_maps?: string | null;
+  } | null;
   // Order
   order: {
     commission_mode: string;
@@ -130,6 +136,39 @@ export async function POST(req: Request) {
         { error: "customer_id or new_customer is required." },
         { status: 400 },
       );
+    }
+
+    // ── Save new address into customer_addresses if provided ──
+    if (body.new_address && body.new_address.address_detail?.trim()) {
+      try {
+        await supabase.from("customer_addresses").insert({
+          customer_id: customerId,
+          address_detail: body.new_address.address_detail.trim(),
+          google_maps: body.new_address.google_maps?.trim() || null,
+        });
+
+        // Also update customer's primary label & google_maps for backwards compatibility
+        await supabase
+          .from("customers")
+          .update({
+            label: body.new_address.address_detail.trim(),
+            google_maps: body.new_address.google_maps?.trim() || null,
+          })
+          .eq("id", customerId);
+      } catch (addrErr) {
+        console.warn("Failed to save to customer_addresses:", addrErr);
+      }
+    } else if (body.new_customer && body.new_customer.label?.trim()) {
+      // If a brand new customer is created, also store their initial address in customer_addresses
+      try {
+        await supabase.from("customer_addresses").insert({
+          customer_id: customerId,
+          address_detail: body.new_customer.label.trim(),
+          google_maps: body.new_customer.google_maps?.trim() || null,
+        });
+      } catch (addrErr) {
+        console.warn("Failed to auto-save initial address:", addrErr);
+      }
     }
 
     // ── Step 2: Create the order + order_history ──

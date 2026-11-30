@@ -48,6 +48,17 @@ export const getUsers = async () => {
   }
 };
 
+export const getCustomerAddresses = async (customerId: string) => {
+  try {
+    const res = await axios.get(
+      `/api/customer-addresses?customer_id=${encodeURIComponent(customerId)}`,
+    );
+    return res;
+  } catch (error) {
+    console.error("Failed to fetch customer addresses", error);
+  }
+};
+
 export const getServiceOrders = async () => {
   try {
     const res = await axios.get("/api/get/get-service-orders");

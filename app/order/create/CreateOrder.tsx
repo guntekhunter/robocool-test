@@ -7,11 +7,21 @@ import Field from "@/app/component/Field";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import {
   getCustomers,
+  getCustomerAddresses,
   getServices,
   getUnits,
   getUsers,
 } from "@/app/fetch/get/fetch";
-import { AlertCircle, CheckCircle, X } from "lucide-react";
+import { AlertCircle, CheckCircle, MapPin, Plus, X } from "lucide-react";
+
+export type CustomerAddressOption = {
+  id: string;
+  customer_id: string;
+  address_detail: string;
+  google_maps?: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
 
 export type CustomerOption = {
   id: string;
@@ -115,6 +125,15 @@ export default function CreateOrderPage() {
     "Perorangan" | "Perusahaan"
   >("Perorangan");
   const [addressLabel, setAddressLabel] = useState("Rumah");
+
+  // Customer Addresses State
+  const [customerAddresses, setCustomerAddresses] = useState<
+    CustomerAddressOption[]
+  >([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string>("");
+  const [isAddingNewAddress, setIsAddingNewAddress] = useState<boolean>(false);
+  const [newAddressDetail, setNewAddressDetail] = useState<string>("");
+  const [newAddressMaps, setNewAddressMaps] = useState<string>("");
 
   // Units
   const [units, setUnits] = useState<UnitItem[]>([]);
@@ -303,9 +322,14 @@ export default function CreateOrderPage() {
     fetchAllData();
   }, []);
 
-  // Re-fetch customer-specific units when customer is selected
+  // Re-fetch customer-specific units and addresses when customer is selected
   useEffect(() => {
-    if (!customerId) return;
+    if (!customerId) {
+      setCustomerAddresses([]);
+      setSelectedAddressId("");
+      setIsAddingNewAddress(false);
+      return;
+    }
 
     const fetchCustomerUnits = async () => {
       try {
@@ -332,7 +356,24 @@ export default function CreateOrderPage() {
       }
     };
 
+    const fetchAddresses = async () => {
+      try {
+        const res = await getCustomerAddresses(customerId);
+        if (res?.data && Array.isArray(res.data)) {
+          setCustomerAddresses(res.data);
+          if (res.data.length > 0) {
+            setSelectedAddressId(res.data[0].id);
+            setAddress(res.data[0].address_detail || "");
+            setGoogleMaps(res.data[0].google_maps || "");
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load customer addresses:", err);
+      }
+    };
+
     fetchCustomerUnits();
+    fetchAddresses();
   }, [customerId]);
 
   // Filtered customer suggestions
@@ -458,9 +499,17 @@ export default function CreateOrderPage() {
         total,
       };
 
-      // Attach customer
+      // Attach customer & address
       if (customerId) {
         payload.customer_id = customerId;
+        if (isAddingNewAddress && newAddressDetail.trim()) {
+          payload.new_address = {
+            address_detail: newAddressDetail.trim(),
+            google_maps: newAddressMaps.trim() || null,
+          };
+        } else if (selectedAddressId) {
+          payload.selected_address_id = selectedAddressId;
+        }
       } else {
         payload.new_customer = {
           name: customerName.trim(),
@@ -577,13 +626,136 @@ export default function CreateOrderPage() {
                   </div>
 
                   {customerId && (
-                    <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-3 text-xs text-slate-700">
-                      <p className="font-semibold text-blue-900">
-                        Pelanggan Terpilih: {customerName} ({phone})
-                      </p>
-                      {address && (
-                        <p className="mt-1 text-slate-600">Alamat: {address}</p>
-                      )}
+                    <div className="space-y-3 rounded-lg border border-blue-200 bg-blue-50/50 p-3 text-xs text-slate-700">
+                      <div className="flex items-center justify-between">
+                        <p className="font-semibold text-blue-900">
+                          Pelanggan Terpilih: {customerName} ({phone})
+                        </p>
+                      </div>
+
+                      {/* Customer Address Selector / Multiple Addresses */}
+                      <div className="mt-2 space-y-2 border-t border-blue-200/60 pt-2">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-slate-800 flex items-center gap-1">
+                            <MapPin className="h-3.5 w-3.5 text-blue-600" />
+                            Alamat Kunjungan
+                          </span>
+                          {!isAddingNewAddress ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsAddingNewAddress(true);
+                                setNewAddressDetail("");
+                                setNewAddressMaps("");
+                              }}
+                              className="flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-800"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              Tambah Alamat Baru
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setIsAddingNewAddress(false)}
+                              className="font-medium text-slate-500 hover:text-slate-800"
+                            >
+                              Batal
+                            </button>
+                          )}
+                        </div>
+
+                        {!isAddingNewAddress ? (
+                          <div className="space-y-2">
+                            {customerAddresses.length > 0 ? (
+                              <div className="grid gap-2">
+                                {customerAddresses.map((addr) => {
+                                  const isSelected = selectedAddressId === addr.id;
+                                  return (
+                                    <div
+                                      key={addr.id}
+                                      onClick={() => {
+                                        setSelectedAddressId(addr.id);
+                                        setAddress(addr.address_detail || "");
+                                        setGoogleMaps(addr.google_maps || "");
+                                      }}
+                                      className={`flex cursor-pointer items-start justify-between rounded-md border p-2.5 transition ${
+                                        isSelected
+                                          ? "border-blue-500 bg-white shadow-sm ring-1 ring-blue-500"
+                                          : "border-slate-200 bg-white/70 hover:bg-white"
+                                      }`}
+                                    >
+                                      <div className="space-y-0.5">
+                                        <div className="flex items-center gap-1.5">
+                                          <input
+                                            type="radio"
+                                            name="selectedAddress"
+                                            checked={isSelected}
+                                            onChange={() => {}}
+                                            className="accent-blue-600"
+                                          />
+                                          <p className="font-medium text-slate-800">
+                                            {addr.address_detail}
+                                          </p>
+                                        </div>
+                                        {addr.google_maps && (
+                                          <a
+                                            href={addr.google_maps}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            onClick={(e) => e.stopPropagation()}
+                                            className="text-[11px] text-blue-600 hover:underline pl-5 block"
+                                          >
+                                            Buka Google Maps ↗
+                                          </a>
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <div className="rounded-md border border-slate-200 bg-white p-2.5 text-slate-600">
+                                <p>{address || "Belum ada alamat terdaftar."}</p>
+                                {googleMaps && (
+                                  <a
+                                    href={googleMaps}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="mt-1 block text-[11px] text-blue-600 hover:underline"
+                                  >
+                                    Buka Google Maps ↗
+                                  </a>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="rounded-md border border-blue-200 bg-white p-3 space-y-2">
+                            <p className="font-medium text-slate-800 text-[11px]">
+                              Masukkan Alamat Baru Untuk Pelanggan Ini
+                            </p>
+                            <textarea
+                              className={inputClass + " min-h-[60px] text-xs"}
+                              placeholder="Alamat lengkap baru..."
+                              value={newAddressDetail}
+                              onChange={(e) => {
+                                setNewAddressDetail(e.target.value);
+                                setAddress(e.target.value);
+                              }}
+                              required
+                            />
+                            <input
+                              className={inputClass + " text-xs"}
+                              placeholder="Link Google Maps baru (opsional)..."
+                              value={newAddressMaps}
+                              onChange={(e) => {
+                                setNewAddressMaps(e.target.value);
+                                setGoogleMaps(e.target.value);
+                              }}
+                            />
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
 

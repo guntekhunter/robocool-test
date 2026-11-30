@@ -84,6 +84,14 @@ export const createCustomer = async (data: CustomerPayload) => {
   return await axios.post("/api/create/create-customer", data);
 };
 
+export const createCustomerAddress = async (data: {
+  customer_id: string;
+  address_detail: string;
+  google_maps?: string | null;
+}) => {
+  return await axios.post("/api/customer-addresses", data);
+};
+
 export const createOrder = async (data: {
   user_id: string;
   customer: { customer_id: string | number };
