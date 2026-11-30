@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     for (const payload of payloadVariants) {
       const { data, error } = await supabase
         .from("order_history")
-        .insert(payload)
+        .insert(payload as any)
         .select()
         .single();
 

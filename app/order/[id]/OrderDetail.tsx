@@ -179,6 +179,8 @@ interface OrderData {
   status: string;
   payment_status: string;
   payment_type?: string;
+  paid_to?: string | null;
+  paid_to_user?: { name: string; role?: number } | null;
   commission_mode?: string;
   created_at: string;
   image_before?: string | string[] | null;
