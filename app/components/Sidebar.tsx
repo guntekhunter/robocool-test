@@ -14,6 +14,8 @@ import {
   Wallet,
   HandCoins,
   Handshake,
+  Hand,
+  ChartSpline,
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import { hasPermission, USER_ROLES } from "@/lib/permissions";
@@ -51,6 +53,18 @@ const menuItems = [
     shortLabel: "Komisi",
     icon: Handshake,
     href: "/komisi",
+  },
+  {
+    label: "Data Absen",
+    shortLabel: "Data Absen",
+    icon: ChartSpline,
+    href: "/data-absen",
+  },
+  {
+    label: "Absensi",
+    shortLabel: "Absensi",
+    icon: Hand,
+    href: "/absen",
   },
 ];
 
