@@ -233,23 +233,13 @@ export default function Sidebar() {
       </div>
 
       {/* Mobile Top Header (visible only on mobile: < md) */}
-      <header className="sticky top-0 z-40 flex h-14 w-full items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md shadow-xs md:hidden">
+      <header className="sticky top-0 z-40 flex h-14 w-full items-center border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md shadow-xs md:hidden">
         <Link href="/dashboard" className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#5555e7] text-white shadow-xs">
             <Wrench size={18} strokeWidth={2.2} />
           </div>
           <span className="text-base font-bold text-[#5555e7]">Robocool</span>
         </Link>
-
-        <button
-          onClick={handleLogout}
-          type="button"
-          title="Keluar Akun"
-          className="flex items-center gap-1.5 rounded-lg border border-rose-100 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-100 active:scale-95"
-        >
-          <LogOut size={15} strokeWidth={2} />
-          <span>Keluar</span>
-        </button>
       </header>
 
       {/* Mobile Bottom Navigation Bar (visible only on mobile: < md) */}
