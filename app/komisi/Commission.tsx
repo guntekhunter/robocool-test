@@ -64,6 +64,12 @@ export default function CommissionPage() {
   const [commissions, setCommissions] = useState<CommissionItem[]>([]);
   const [currentUser, setCurrentUser] = useState<{ id: string; role?: number } | null>(null);
   const [payingId, setPayingId] = useState<string | null>(null);
+  const [currentDate, setCurrentDate] = useState<Date | null>(null);
+
+  // Initialize date on client to avoid Next.js prerender error
+  useEffect(() => {
+    setCurrentDate(new Date());
+  }, []);
 
   const canPayCommission =
     currentUser?.role !== 3 && currentUser?.role !== 4;
@@ -157,9 +163,9 @@ export default function CommissionPage() {
   }, [currentUser]);
 
   const visibleCommissions = useMemo(() => {
-    const now = new Date();
-    const month = now.getMonth();
-    const year = now.getFullYear();
+    if (!currentDate) return commissions;
+    const month = currentDate.getMonth();
+    const year = currentDate.getFullYear();
 
     return commissions.filter((item) => {
       const date = new Date(`${item.date}T00:00:00`);
@@ -177,7 +183,7 @@ export default function CommissionPage() {
 
       return matchesPeriod && matchesStatus;
     });
-  }, [commissions, filter, period]);
+  }, [commissions, filter, period, currentDate]);
 
   const stats = useMemo(() => {
     const total = visibleCommissions.reduce(
@@ -207,10 +213,10 @@ export default function CommissionPage() {
   }, [visibleCommissions]);
 
   const monthlyData = useMemo(() => {
-    const now = new Date();
+    if (!currentDate) return [];
 
     return Array.from({ length: 6 }, (_, index) => {
-      const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
+      const date = new Date(currentDate.getFullYear(), currentDate.getMonth() - (5 - index), 1);
 
       const monthTotal = commissions
         .filter((item) => {
@@ -228,7 +234,7 @@ export default function CommissionPage() {
         total: monthTotal,
       };
     });
-  }, [commissions]);
+  }, [commissions, currentDate]);
 
   const maxMonthlyTotal = Math.max(...monthlyData.map((item) => item.total), 1);
 
