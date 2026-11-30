@@ -1,18 +1,27 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
+import dynamic from "next/dynamic";
 import "./globals.css";
 import Sidebar from "./components/Sidebar";
-import { PWAInstallPrompt } from "./components/global";
+
+const PWAInstallPrompt = dynamic(
+  () => import("./components/global").then((mod) => mod.PWAInstallPrompt),
+  { ssr: false }
+);
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  display: "swap",
+  preload: true,
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  display: "swap",
+  preload: false,
 });
 
 export const viewport: Viewport = {

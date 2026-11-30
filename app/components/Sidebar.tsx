@@ -66,6 +66,9 @@ export default function Sidebar() {
     pathname === "/login" || pathname === "/" || pathname.startsWith("/login/");
 
   useEffect(() => {
+    // If on login / public landing page, skip initializing auth listener & fetching role
+    if (isLoginPage) return;
+
     const supabase = getSupabaseBrowserClient();
 
     const fetchRole = async (userId: string) => {
