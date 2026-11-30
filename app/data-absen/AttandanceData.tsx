@@ -147,24 +147,10 @@ const getDatesInRange = (startDate: string, endDate: string): string[] => {
   return dates;
 };
 
-// Default dates: First day of current month to today
-const getDefaultDates = () => {
-  const now = new Date();
-  const yr = now.getFullYear();
-  const mo = String(now.getMonth() + 1).padStart(2, "0");
-  const da = String(now.getDate()).padStart(2, "0");
-  return {
-    start: `${yr}-${mo}-01`,
-    end: `${yr}-${mo}-${da}`,
-  };
-};
-
 export default function AttendanceData() {
-  const defaults = useMemo(() => getDefaultDates(), []);
-
   // Filter States
-  const [startDate, setStartDate] = useState(defaults.start);
-  const [endDate, setEndDate] = useState(defaults.end);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("Semua Status");
   const [roleFilter, setRoleFilter] = useState("Semua Role");
@@ -185,6 +171,18 @@ export default function AttendanceData() {
   const [editingHolidayName, setEditingHolidayName] = useState<string>("");
   const [hoveredDate, setHoveredDate] = useState<string | null>(null);
 
+  // Initialize dates strictly on client to avoid prerendering errors
+  useEffect(() => {
+    const now = new Date();
+    const yr = now.getFullYear();
+    const mo = String(now.getMonth() + 1).padStart(2, "0");
+    const da = String(now.getDate()).padStart(2, "0");
+    setStartDate(`${yr}-${mo}-01`);
+    setEndDate(`${yr}-${mo}-${da}`);
+    setCalYear(yr);
+    setCalMonth(now.getMonth());
+  }, []);
+
   // Data States
   const [rawRecords, setRawRecords] = useState<RawAttendance[]>([]);
   const [usersList, setUsersList] = useState<UserItem[]>([]);
@@ -193,6 +191,7 @@ export default function AttendanceData() {
 
   // Fetch both attendance and users from backend API
   const fetchData = async () => {
+    if (!startDate || !endDate) return;
     try {
       setLoading(true);
       const [attRes, usersRes] = await Promise.all([
@@ -522,8 +521,12 @@ export default function AttendanceData() {
 
   const resetFilters = () => {
     setSearch("");
-    setStartDate(defaults.start);
-    setEndDate(defaults.end);
+    const now = new Date();
+    const yr = now.getFullYear();
+    const mo = String(now.getMonth() + 1).padStart(2, "0");
+    const da = String(now.getDate()).padStart(2, "0");
+    setStartDate(`${yr}-${mo}-01`);
+    setEndDate(`${yr}-${mo}-${da}`);
     setStatusFilter("Semua Status");
     setRoleFilter("Semua Role");
   };
