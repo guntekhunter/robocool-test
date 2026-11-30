@@ -91,7 +91,9 @@ export default function AttendancePage() {
     accuracy: number;
   } | null>(null);
   const [addressName, setAddressName] = useState<string>("");
-  const [locationStatus, setLocationStatus] = useState<string>("Mendeteksi lokasi...");
+  const [locationStatus, setLocationStatus] = useState<string>(
+    "Mendeteksi lokasi...",
+  );
   const [detectingGps, setDetectingGps] = useState(false);
   const watchIdRef = useRef<number | null>(null);
   // Notification banner state (replaces popup alert)
@@ -146,7 +148,7 @@ export default function AttendancePage() {
           day: "numeric",
           month: "long",
           year: "numeric",
-        })
+        }),
       );
       setCurrentTime(
         currentServerNow.toLocaleTimeString("id-ID", {
@@ -154,7 +156,7 @@ export default function AttendancePage() {
           hour: "2-digit",
           minute: "2-digit",
           second: "2-digit",
-        })
+        }),
       );
     }, 1000);
 
@@ -171,7 +173,7 @@ export default function AttendancePage() {
   const fetchAddressName = async (lat: number, lng: number) => {
     try {
       const res = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`,
       );
       if (res.ok) {
         const data = await res.json();
@@ -213,11 +215,15 @@ export default function AttendancePage() {
       (err) => {
         console.warn("Geolocation watch error:", err.message);
         if (err.code === 1) {
-          setLocationStatus("Izin akses lokasi ditolak. Harap izinkan akses lokasi pada browser/HP Anda.");
+          setLocationStatus(
+            "Izin akses lokasi ditolak. Harap izinkan akses lokasi pada browser/HP Anda.",
+          );
         } else if (err.code === 2) {
           setLocationStatus("Lokasi tidak tersedia atau sinyal GPS lemah.");
         } else {
-          setLocationStatus("Batas waktu deteksi lokasi habis. Silakan coba lagi.");
+          setLocationStatus(
+            "Batas waktu deteksi lokasi habis. Silakan coba lagi.",
+          );
         }
         setDetectingGps(false);
       },
@@ -225,7 +231,7 @@ export default function AttendancePage() {
         enableHighAccuracy: true,
         maximumAge: 0,
         timeout: 15000,
-      }
+      },
     );
   };
 
@@ -262,12 +268,12 @@ export default function AttendancePage() {
           setLocationStatus(
             err.code === 1
               ? "Izin akses lokasi ditolak. Harap izinkan akses lokasi di browser/HP."
-              : "Gagal mendeteksi lokasi GPS perangkat."
+              : "Gagal mendeteksi lokasi GPS perangkat.",
           );
           setDetectingGps(false);
           resolve(null);
         },
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
       );
     });
   };
@@ -345,9 +351,11 @@ export default function AttendancePage() {
       if (!loc) {
         loc = await Promise.race([
           requestLocation(),
-          new Promise<{ latitude: number; longitude: number; accuracy: number } | null>(
-            (resolve) => setTimeout(() => resolve(null), 3000)
-          ),
+          new Promise<{
+            latitude: number;
+            longitude: number;
+            accuracy: number;
+          } | null>((resolve) => setTimeout(() => resolve(null), 3000)),
         ]);
       }
 
@@ -364,7 +372,10 @@ export default function AttendancePage() {
         // Optimistic UI update: jika respons data ada, langsung set state tanpa tunggu re-fetch
         if (res?.data?.data) {
           setTodayRecord(res.data.data);
-          setHistoryList((prev) => [res.data.data, ...prev.filter((p) => p.id !== res.data.data.id)]);
+          setHistoryList((prev) => [
+            res.data.data,
+            ...prev.filter((p) => p.id !== res.data.data.id),
+          ]);
         } else {
           await loadAttendanceData(userId);
         }
@@ -385,7 +396,10 @@ export default function AttendancePage() {
 
         if (res?.data?.data) {
           setTodayRecord(res.data.data);
-          setHistoryList((prev) => [res.data.data, ...prev.filter((p) => p.id !== res.data.data.id)]);
+          setHistoryList((prev) => [
+            res.data.data,
+            ...prev.filter((p) => p.id !== res.data.data.id),
+          ]);
         } else {
           await loadAttendanceData(userId);
         }
@@ -399,7 +413,9 @@ export default function AttendancePage() {
       console.error("Gagal menyimpan absensi:", err);
       setNotification({
         type: "error",
-        message: err?.response?.data?.error || "Gagal memproses absensi. Silakan coba lagi.",
+        message:
+          err?.response?.data?.error ||
+          "Gagal memproses absensi. Silakan coba lagi.",
       });
     } finally {
       setLoading(false);
@@ -424,7 +440,9 @@ export default function AttendancePage() {
               ) : (
                 <AlertCircle size={18} className="shrink-0" />
               )}
-              <span className="text-xs font-semibold">{notification.message}</span>
+              <span className="text-xs font-semibold">
+                {notification.message}
+              </span>
             </div>
             <button
               onClick={() => setNotification(null)}
@@ -465,7 +483,10 @@ export default function AttendancePage() {
             disabled={fetchingData}
             className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
           >
-            <RefreshCw size={13} className={fetchingData ? "animate-spin" : ""} />
+            <RefreshCw
+              size={13}
+              className={fetchingData ? "animate-spin" : ""}
+            />
             <span>Segarkan</span>
           </button>
         </div>
@@ -537,7 +558,8 @@ export default function AttendancePage() {
                 </h2>
 
                 <p className="mt-1 text-[10px] text-slate-500">
-                  Waktu Server ({getTimezoneLabel(APP_TIMEZONE)}) · Terproteksi dari manipulasi jam perangkat
+                  Waktu Server ({getTimezoneLabel(APP_TIMEZONE)}) · Terproteksi
+                  dari manipulasi jam perangkat
                 </p>
               </div>
 
@@ -578,55 +600,9 @@ export default function AttendancePage() {
               )}
 
               <p className="text-center text-[9px] text-slate-400">
-                Waktu dan tanggal otomatis dicatat oleh server untuk menjamin keabsahan data.
+                Waktu dan tanggal otomatis dicatat oleh server untuk menjamin
+                keabsahan data.
               </p>
-            </div>
-          </div>
-
-          {/* Attendance Information */}
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-100 px-3 py-3">
-              <h3 className="text-xs font-semibold text-slate-800">
-                Informasi Absensi
-              </h3>
-            </div>
-
-            <div className="divide-y divide-slate-100">
-              <div className="flex items-start gap-3 px-3 py-3">
-                <ShieldCheck size={15} className="mt-0.5 text-emerald-600" />
-                <div>
-                  <p className="text-[11px] font-medium text-slate-800">
-                    Waktu Server Resmi
-                  </p>
-                  <p className="mt-1 text-[10px] text-slate-500">
-                    Waktu check-in dan check-out dicatat murni oleh server ({getTimezoneLabel(APP_TIMEZONE)}), tidak terpengaruh perubahan waktu manual pada HP/laptop.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 px-3 py-3">
-                <Clock size={15} className="mt-0.5 text-blue-600" />
-                <div>
-                  <p className="text-[11px] font-medium text-slate-800">
-                    Jam Kerja &amp; Batas Terlambat
-                  </p>
-                  <p className="mt-1 text-[10px] text-slate-500">
-                    08:00 – 17:00 (Check in setelah pukul 08:15 WIB otomatis berstatus "Terlambat").
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 px-3 py-3">
-                <MapPin size={15} className="mt-0.5 text-emerald-600" />
-                <div>
-                  <p className="text-[11px] font-medium text-slate-800">
-                    Lokasi GPS
-                  </p>
-                  <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
-                    Latitude, longitude, dan estimasi radius akurasi disimpan ke database.
-                  </p>
-                </div>
-              </div>
             </div>
           </div>
         </div>
