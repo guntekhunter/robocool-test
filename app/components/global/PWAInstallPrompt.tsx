@@ -4,40 +4,43 @@ import { useEffect, useState } from "react";
 import { Download, X } from "lucide-react";
 
 export function PWAInstallPrompt() {
+  const [mounted, setMounted] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isStandalone, setIsStandalone] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
-    // Check if device is mobile (touch screen, user agent, or viewport width)
-    const checkIsMobile = () => {
+    // Defer initialization to idle time so it doesn't block critical page render
+    const initPWA = () => {
+      setMounted(true);
+
       const userAgent = navigator.userAgent || navigator.vendor || (window as any).opera;
       const isMobileDevice = /android|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(
         userAgent.toLowerCase()
       );
       const isSmallScreen = window.innerWidth < 768;
-      return isMobileDevice || isSmallScreen;
+      setIsMobile(isMobileDevice || isSmallScreen);
+
+      const isInStandaloneMode =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        (window.navigator as any).standalone ||
+        document.referrer.includes("android-app://");
+      setIsStandalone(isInStandaloneMode);
+
+      if ("serviceWorker" in navigator && process.env.NODE_ENV !== "development") {
+        navigator.serviceWorker.register("/sw.js").catch((err) => {
+          console.error("Service worker registration failed:", err);
+        });
+      }
     };
 
-    setIsMobile(checkIsMobile());
-
-    // Check if already in standalone mode (fullscreen/installed)
-    const isInStandaloneMode =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as any).standalone ||
-      document.referrer.includes("android-app://");
-
-    setIsStandalone(isInStandaloneMode);
-
-    // Register Service Worker
-    if ("serviceWorker" in navigator && process.env.NODE_ENV !== "development") {
-      navigator.serviceWorker.register("/sw.js").catch((err) => {
-        console.error("Service worker registration failed:", err);
-      });
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      (window as any).requestIdleCallback(initPWA);
+    } else {
+      setTimeout(initPWA, 200);
     }
 
-    // Capture install prompt event on Chrome / Android
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e);
@@ -59,8 +62,8 @@ export function PWAInstallPrompt() {
     }
   };
 
-  // Do not render if not mobile, already running in standalone mode, dismissed, or prompt not available
-  if (!isMobile || isStandalone || isDismissed || !deferredPrompt) {
+  // Do not render if not mounted, not mobile, already running in standalone mode, dismissed, or prompt not available
+  if (!mounted || !isMobile || isStandalone || isDismissed || !deferredPrompt) {
     return null;
   }
 
