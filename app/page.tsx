@@ -1,12 +1,20 @@
-import { createSupabaseServerClient } from "@/lib/supabase/server-client";
+import { Suspense } from "react";
 import LoginDemo from "./login/LoginPage";
+import { createSupabaseServerClient } from "@/lib/supabase/server-client";
 
-export default async function LoginPage() {
+async function LoginContent() {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  console.log({ user });
   return <LoginDemo user={user} />;
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<LoginDemo user={null} />}>
+      <LoginContent />
+    </Suspense>
+  );
 }
