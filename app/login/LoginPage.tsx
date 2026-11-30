@@ -200,7 +200,7 @@ export default function LoginDemo({ user }: LoginProps) {
 
         {/* Footer info */}
         <p className="mt-6 text-center text-[10px] text-slate-400">
-          &copy; {new Date().getFullYear()} Robocool. Hak Cipta Dilindungi.
+          &copy; 2026 Robocool. Hak Cipta Dilindungi.
         </p>
       </div>
     </main>

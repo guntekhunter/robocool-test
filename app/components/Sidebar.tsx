@@ -12,6 +12,8 @@ import {
   LogOut,
   Menu,
   Wallet,
+  HandCoins,
+  Handshake,
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import { hasPermission, USER_ROLES } from "@/lib/permissions";
@@ -41,13 +43,13 @@ const menuItems = [
   {
     label: "Penawaran",
     shortLabel: "Penawaran",
-    icon: Wallet,
+    icon: HandCoins,
     href: "/penawaran",
   },
   {
     label: "Komisi",
     shortLabel: "Komisi",
-    icon: Wallet,
+    icon: Handshake,
     href: "/komisi",
   },
 ];
@@ -61,9 +63,7 @@ export default function Sidebar() {
 
   // Check if current page is login or public root
   const isLoginPage =
-    pathname === "/login" ||
-    pathname === "/" ||
-    pathname.startsWith("/login/");
+    pathname === "/login" || pathname === "/" || pathname.startsWith("/login/");
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
@@ -173,9 +173,7 @@ export default function Sidebar() {
           {/* Navigation */}
           <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
             {!isReady ? (
-              <div className="py-4 text-center text-xs text-slate-400">
-                ...
-              </div>
+              <div className="py-4 text-center text-xs text-slate-400">...</div>
             ) : (
               visibleItems.map(({ label, icon: Icon, href }) => {
                 const isActive =
@@ -243,7 +241,9 @@ export default function Sidebar() {
                 key={label}
                 href={href}
                 className={`flex flex-1 flex-col items-center justify-center py-1 transition-all ${
-                  isActive ? "text-blue-600" : "text-slate-500 hover:text-slate-800"
+                  isActive
+                    ? "text-blue-600"
+                    : "text-slate-500 hover:text-slate-800"
                 }`}
               >
                 <div

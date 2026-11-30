@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StatusBadge } from "@/app/components/global";
 
 type Order = {
   id: number | string;
@@ -51,30 +52,8 @@ export default function OrderCard({ order, isFirst = false }: OrderCardProps) {
             {order.customer}
           </span>
 
-          <span
-            className={`rounded-md px-1.5 py-[2px] text-[9px] font-semibold ${
-              order.status.toLowerCase() === "dikerjakan" ||
-              order.status.toLowerCase() === "berjalan"
-                ? "bg-amber-100 text-amber-700"
-                : order.status.toLowerCase() === "selesai"
-                ? "bg-emerald-100 text-emerald-700"
-                : order.status.toLowerCase() === "batal"
-                ? "bg-rose-100 text-rose-700"
-                : "bg-sky-100 text-sky-700"
-            }`}
-          >
-            {order.status}
-          </span>
-          <span
-            className={`rounded-md px-1.5 py-[2px] text-[9px] font-semibold ${
-              order.payment_status.toLowerCase() === "lunas" ||
-              order.payment_status.toLowerCase() === "paid"
-                ? "bg-emerald-100 text-emerald-700"
-                : "bg-amber-100 text-amber-700"
-            }`}
-          >
-            {order.payment_status}
-          </span>
+          <StatusBadge status={order.status} variant="order" size="xs" />
+          <StatusBadge status={order.payment_status} variant="payment" size="xs" />
         </div>
 
         <p className="truncate text-[11px] leading-4 text-slate-600">

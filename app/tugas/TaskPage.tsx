@@ -6,6 +6,7 @@ import { getOrders, getServices } from "../fetch/get/fetch";
 import { updateOrderStatus } from "../fetch/update/fetch";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import { ArrowRight, CornerDownRight, MapPin, Banknote, CheckCircle } from "lucide-react";
+import { StatCard, EmptyState } from "@/app/components/global";
 
 type TaskItem = {
   id: number | string;
@@ -480,23 +481,23 @@ export default function TaskPage() {
         >
           {/* Omset bulan ini: Only visible to Owner (1) and Admin (2) */}
           {currentUser?.role !== 3 && currentUser?.role !== 4 && (
-            <SummaryCard
+            <StatCard
               label="OMSET SELESAI BLN INI"
-              amount={formatRupiah(monthlyCommission)}
-              amountColor="text-emerald-700"
+              value={formatRupiah(monthlyCommission)}
+              valueColor="text-emerald-700"
             />
           )}
 
-          <SummaryCard
+          <StatCard
             label="BELUM DIBAYAR"
-            amount={formatRupiah(unpaidAmount)}
-            amountColor="text-slate-900"
+            value={formatRupiah(unpaidAmount)}
+            valueColor="text-slate-900"
           />
 
-          <SummaryCard
+          <StatCard
             label="KAS DIPEGANG"
-            amount={formatRupiah(cashHeld)}
-            amountColor="text-orange-700"
+            value={formatRupiah(cashHeld)}
+            valueColor="text-orange-700"
           />
         </section>
 
@@ -745,23 +746,6 @@ function getStatusBadge(status: string) {
   return "bg-slate-100 text-slate-600";
 }
 
-function SummaryCard({
-  label,
-  amount,
-  amountColor,
-}: {
-  label: string;
-  amount: string;
-  amountColor: string;
-}) {
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 shadow-sm">
-      <p className="text-[9px] font-medium text-slate-500">{label}</p>
-      <p className={`mt-0.5 text-sm font-bold ${amountColor}`}>{amount}</p>
-    </div>
-  );
-}
-
 function TaskSection({
   title,
   children,
@@ -774,13 +758,5 @@ function TaskSection({
       <h2 className="mb-2 text-[10px] font-medium text-slate-700">{title}</h2>
       {children}
     </section>
-  );
-}
-
-function EmptyState({ message }: { message: string }) {
-  return (
-    <div className="flex min-h-[50px] items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white px-3 py-4">
-      <p className="text-[10px] text-slate-400">{message}</p>
-    </div>
   );
 }

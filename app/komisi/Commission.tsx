@@ -12,9 +12,12 @@ import {
   Receipt,
   Filter,
   BriefcaseBusiness,
+  Check,
 } from "lucide-react";
 import { getCommissions } from "@/app/fetch/get/fetch";
+import { updateCommissionStatus } from "@/app/fetch/update/fetch";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
+import { StatCard, DataCard } from "@/app/components/global";
 
 type CommissionStatus = "Dibayarkan" | "Menunggu" | "Diproses";
 
@@ -60,6 +63,29 @@ export default function CommissionPage() {
   const [loading, setLoading] = useState(true);
   const [commissions, setCommissions] = useState<CommissionItem[]>([]);
   const [currentUser, setCurrentUser] = useState<{ id: string; role?: number } | null>(null);
+  const [payingId, setPayingId] = useState<string | null>(null);
+
+  const canPayCommission =
+    currentUser?.role !== 3 && currentUser?.role !== 4;
+
+  const handlePayCommission = async (id: string) => {
+    if (confirm("Tandai komisi ini sudah dibayarkan (status: paid)?")) {
+      try {
+        setPayingId(id);
+        await updateCommissionStatus({
+          id,
+          status: "paid",
+          paid_at: new Date().toISOString(),
+        });
+        await fetchCommissionData();
+      } catch (err: any) {
+        console.error("Gagal membayar komisi:", err);
+        alert(err?.response?.data?.error || "Gagal mengubah status komisi menjadi dibayarkan.");
+      } finally {
+        setPayingId(null);
+      }
+    }
+  };
 
   // Get current logged-in user to filter personal commissions if partner
   useEffect(() => {
@@ -252,89 +278,65 @@ export default function CommissionPage() {
 
         {/* Summary Cards */}
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-[9px] font-medium uppercase tracking-wide text-slate-500">
-                TOTAL KOMISI
-              </p>
+          <StatCard
+            label="TOTAL KOMISI"
+            icon={
               <div className="rounded-lg bg-blue-50 p-2">
                 <Wallet size={15} className="text-blue-600" />
               </div>
-            </div>
-            <h2 className="mt-2 text-lg font-bold leading-tight text-slate-900">
-              {loading ? "..." : formatRupiah(stats.total)}
-            </h2>
-            <p className="mt-1 text-[9px] text-slate-500">
-              {stats.count} transaksi pada periode ini
-            </p>
-          </div>
+            }
+            value={loading ? "..." : formatRupiah(stats.total)}
+            valueColor="text-slate-900"
+            subtitle={`${stats.count} transaksi pada periode ini`}
+          />
 
-          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-[9px] font-medium uppercase tracking-wide text-slate-500">
-                SUDAH DIBAYARKAN
-              </p>
+          <StatCard
+            label="SUDAH DIBAYARKAN"
+            icon={
               <div className="rounded-lg bg-emerald-50 p-2">
                 <CheckCircle2 size={15} className="text-emerald-600" />
               </div>
-            </div>
-            <h2 className="mt-2 text-lg font-bold leading-tight text-emerald-700">
-              {loading ? "..." : formatRupiah(stats.paid)}
-            </h2>
-            <p className="mt-1 text-[9px] text-slate-500">
-              Komisi yang sudah diterima
-            </p>
-          </div>
+            }
+            value={loading ? "..." : formatRupiah(stats.paid)}
+            valueColor="text-emerald-700"
+            subtitle="Komisi yang sudah diterima"
+          />
 
-          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-[9px] font-medium uppercase tracking-wide text-slate-500">
-                MENUNGGU PEMBAYARAN
-              </p>
+          <StatCard
+            label="MENUNGGU PEMBAYARAN"
+            icon={
               <div className="rounded-lg bg-amber-50 p-2">
                 <Clock size={15} className="text-amber-600" />
               </div>
-            </div>
-            <h2 className="mt-2 text-lg font-bold leading-tight text-amber-600">
-              {loading ? "..." : formatRupiah(stats.pending)}
-            </h2>
-            <p className="mt-1 text-[9px] text-slate-500">Belum dibayarkan</p>
-          </div>
+            }
+            value={loading ? "..." : formatRupiah(stats.pending)}
+            valueColor="text-amber-600"
+            subtitle="Belum dibayarkan"
+          />
 
-          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-[9px] font-medium uppercase tracking-wide text-slate-500">
-                SEDANG DIPROSES
-              </p>
+          <StatCard
+            label="SEDANG DIPROSES"
+            icon={
               <div className="rounded-lg bg-blue-50 p-2">
                 <RefreshCw size={15} className="text-blue-600" />
               </div>
-            </div>
-            <h2 className="mt-2 text-lg font-bold leading-tight text-blue-600">
-              {loading ? "..." : formatRupiah(stats.processing)}
-            </h2>
-            <p className="mt-1 text-[9px] text-slate-500">
-              Dalam proses pencairan
-            </p>
-          </div>
+            }
+            value={loading ? "..." : formatRupiah(stats.processing)}
+            valueColor="text-blue-600"
+            subtitle="Dalam proses pencairan"
+          />
         </div>
 
         {/* Chart and Breakdown */}
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
-            <div className="flex items-center justify-between border-b border-slate-100 px-3 py-3">
-              <div>
-                <h3 className="text-xs font-semibold text-slate-800">
-                  Tren Komisi
-                </h3>
-                <p className="mt-0.5 text-[9px] text-slate-500">
-                  Pendapatan komisi 6 bulan terakhir
-                </p>
-              </div>
-              <TrendingUp size={17} className="text-blue-600" />
-            </div>
-
-            <div className="px-3 pb-3 pt-5">
+          <DataCard
+            className="lg:col-span-2"
+            title="Tren Komisi"
+            subtitle="Pendapatan komisi 6 bulan terakhir"
+            headerActions={<TrendingUp size={17} className="text-blue-600" />}
+            bodyClassName="pt-5"
+          >
+            <div>
               <div className="flex h-[140px] items-end gap-3">
                 {monthlyData.map((item) => {
                   const height =
@@ -367,16 +369,10 @@ export default function CommissionPage() {
                 Nilai berdasarkan data riwayat komisi.
               </p>
             </div>
-          </div>
+          </DataCard>
 
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-100 px-3 py-3">
-              <h3 className="text-xs font-semibold text-slate-800">
-                Ringkasan Pembayaran
-              </h3>
-            </div>
-
-            <div className="space-y-4 p-4">
+          <DataCard title="Ringkasan Pembayaran">
+            <div className="space-y-4">
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
                   <span className="text-[10px] text-slate-600">
@@ -440,7 +436,7 @@ export default function CommissionPage() {
                 </div>
               </div>
             </div>
-          </div>
+          </DataCard>
         </div>
 
         {/* Commission History */}
@@ -480,6 +476,7 @@ export default function CommissionPage() {
                     "NILAI ORDER",
                     "KOMISI",
                     "STATUS",
+                    ...(canPayCommission ? ["AKSI"] : []),
                   ].map((heading) => (
                     <th
                       key={heading}
@@ -544,12 +541,35 @@ export default function CommissionPage() {
                         {item.status}
                       </span>
                     </td>
+
+                    {canPayCommission && (
+                      <td className="whitespace-nowrap px-3 py-3">
+                        {item.status !== "Dibayarkan" ? (
+                          <button
+                            onClick={() => handlePayCommission(item.id)}
+                            disabled={payingId === item.id}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[10px] font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
+                          >
+                            {payingId === item.id ? (
+                              <RefreshCw size={10} className="animate-spin" />
+                            ) : (
+                              <Check size={11} />
+                            )}
+                            Bayar
+                          </button>
+                        ) : (
+                          <span className="text-[10px] font-medium text-emerald-600">
+                            Lunas
+                          </span>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
 
                 {!loading && visibleCommissions.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-12 text-center">
+                    <td colSpan={canPayCommission ? 6 : 5} className="px-4 py-12 text-center">
                       <BriefcaseBusiness className="mx-auto mb-2 h-7 w-7 text-slate-300" />
                       <p className="text-xs font-medium text-slate-600">
                         Belum ada komisi

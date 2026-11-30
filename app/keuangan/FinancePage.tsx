@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import PageContainer from "@/app/components/PageContainer";
+import { StatCard } from "@/app/components/global";
 import {
   getOrders,
   getCommissions,
@@ -134,15 +135,12 @@ function SummaryCard({
   color?: string;
 }) {
   return (
-    <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-        {title}
-      </p>
-      <p className={`mt-1.5 text-lg sm:text-xl font-bold leading-tight ${color}`}>
-        {formatRupiah(value)}
-      </p>
-      {subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}
-    </div>
+    <StatCard
+      label={title}
+      value={formatRupiah(value)}
+      valueColor={color}
+      subtitle={subtitle}
+    />
   );
 }
 
@@ -245,41 +243,43 @@ export default function FinancePage() {
 
       // Map commissions
       if (resCommissions?.data?.commissions) {
-        const mappedComms: CommissionItem[] = resCommissions.data.commissions.map((item: any) => {
-          let statusLabel: "Dibayarkan" | "Menunggu" | "Diproses" = "Menunggu";
-          const lowerStatus = String(item.status || "").toLowerCase();
-          if (lowerStatus === "paid" || lowerStatus === "dibayarkan") {
-            statusLabel = "Dibayarkan";
-          } else if (
-            lowerStatus === "approved" ||
-            lowerStatus === "processing" ||
-            lowerStatus === "diproses"
-          ) {
-            statusLabel = "Diproses";
-          }
+        const mappedComms: CommissionItem[] =
+          resCommissions.data.commissions.map((item: any) => {
+            let statusLabel: "Dibayarkan" | "Menunggu" | "Diproses" =
+              "Menunggu";
+            const lowerStatus = String(item.status || "").toLowerCase();
+            if (lowerStatus === "paid" || lowerStatus === "dibayarkan") {
+              statusLabel = "Dibayarkan";
+            } else if (
+              lowerStatus === "approved" ||
+              lowerStatus === "processing" ||
+              lowerStatus === "diproses"
+            ) {
+              statusLabel = "Diproses";
+            }
 
-          const serviceName =
-            item.order?.service_orders?.[0]?.service?.name ||
-            item.notes ||
-            "Layanan AC";
+            const serviceName =
+              item.order?.service_orders?.[0]?.service?.name ||
+              item.notes ||
+              "Layanan AC";
 
-          return {
-            id: String(item.id),
-            invoice: item.order?.id
-              ? `INV-${String(item.order.id).slice(0, 8)}`
-              : `COM-${String(item.id).slice(0, 6)}`,
-            customer: item.order?.customer?.name || "Pelanggan",
-            service: serviceName,
-            technicianName: item.user?.name || "Teknisi",
-            date: item.earned_at
-              ? item.earned_at.split("T")[0]
-              : item.period_start || "",
-            orderTotal: Number(item.base_amount || 0),
-            commissionRate: Number(item.rate_applied || 0),
-            commissionAmount: Number(item.commission_amount || 0),
-            status: statusLabel,
-          };
-        });
+            return {
+              id: String(item.id),
+              invoice: item.order?.id
+                ? `INV-${String(item.order.id).slice(0, 8)}`
+                : `COM-${String(item.id).slice(0, 6)}`,
+              customer: item.order?.customer?.name || "Pelanggan",
+              service: serviceName,
+              technicianName: item.user?.name || "Teknisi",
+              date: item.earned_at
+                ? item.earned_at.split("T")[0]
+                : item.period_start || "",
+              orderTotal: Number(item.base_amount || 0),
+              commissionRate: Number(item.rate_applied || 0),
+              commissionAmount: Number(item.commission_amount || 0),
+              status: statusLabel,
+            };
+          });
         setCommissions(mappedComms);
       }
     } catch (error) {
@@ -296,7 +296,8 @@ export default function FinancePage() {
   // Helper date parsing for an order
   const getOrderDate = (item: any): Date | null => {
     const schedule =
-      Array.isArray(item.complaint_schedules) && item.complaint_schedules.length > 0
+      Array.isArray(item.complaint_schedules) &&
+      item.complaint_schedules.length > 0
         ? item.complaint_schedules[0]
         : null;
 
@@ -430,22 +431,28 @@ export default function FinancePage() {
 
     const totalOtherIncome = filteredOtherIncomes.reduce(
       (sum, inc) => sum + Number(inc.amount || 0),
-      0
+      0,
     );
 
     const totalOperationalExpenditure = filteredExpenditures.reduce(
       (sum, exp) => sum + Number(exp.amount || 0),
-      0
+      0,
     );
 
     // Commission from commissions table matching this filter period
     const totalCommissions = commissions.reduce(
       (sum, c) => sum + Number(c.commissionAmount || 0),
-      0
+      0,
     );
 
-    const totalIncome = serviceRevenue + sparepartRevenue + productRevenue + totalOtherIncome;
-    const totalExpense = sparepartCost + productCost + otherCost + totalCommissions + totalOperationalExpenditure;
+    const totalIncome =
+      serviceRevenue + sparepartRevenue + productRevenue + totalOtherIncome;
+    const totalExpense =
+      sparepartCost +
+      productCost +
+      otherCost +
+      totalCommissions +
+      totalOperationalExpenditure;
     const netProfit = totalIncome - totalExpense;
 
     return {
@@ -463,7 +470,12 @@ export default function FinancePage() {
       netProfit,
       paidCount: completedAndPaidOrders.length,
     };
-  }, [completedAndPaidOrders, filteredOtherIncomes, filteredExpenditures, commissions]);
+  }, [
+    completedAndPaidOrders,
+    filteredOtherIncomes,
+    filteredExpenditures,
+    commissions,
+  ]);
 
   // 1. SETORAN KAS GROUPS:
   // Cash paid orders where money is still held by employees/partners
@@ -489,13 +501,25 @@ export default function FinancePage() {
         const techName =
           item.assigned_user?.name ||
           item.creator?.name ||
-          (item.paid_to_user?.name ? `${item.paid_to_user.name}` : "Teknisi / Karyawan");
+          (item.paid_to_user?.name
+            ? `${item.paid_to_user.name}`
+            : "Teknisi / Karyawan");
         const techId = item.assign_to || item.user_id || "holder";
 
         const date = getOrderDate(item);
         const months = [
-          "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
-          "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+          "Jan",
+          "Feb",
+          "Mar",
+          "Apr",
+          "Mei",
+          "Jun",
+          "Jul",
+          "Agu",
+          "Sep",
+          "Okt",
+          "Nov",
+          "Des",
         ];
         const dateStr = date
           ? `${String(date.getDate()).padStart(2, "0")} ${months[date.getMonth()]}`
@@ -507,7 +531,9 @@ export default function FinancePage() {
         let total = 0;
         if (Array.isArray(item.service_orders)) {
           item.service_orders.forEach((s: any) => {
-            total += (Number(s.price) || 0) * (Number(s.amount) || Number(s.amounth) || 1);
+            total +=
+              (Number(s.price) || 0) *
+              (Number(s.amount) || Number(s.amounth) || 1);
           });
         }
         if (Array.isArray(item.sparepart_orders)) {
@@ -556,14 +582,25 @@ export default function FinancePage() {
         const ps = (item.payment_status || "unpaid").toLowerCase();
         const st = (item.status || "").toLowerCase();
         const isUnpaid = ps !== "paid" && ps !== "lunas";
-        const isNotCancelled = st !== "cancelled" && st !== "canceled" && st !== "batal";
+        const isNotCancelled =
+          st !== "cancelled" && st !== "canceled" && st !== "batal";
         return isUnpaid && isNotCancelled;
       })
       .map((item) => {
         const date = getOrderDate(item);
         const months = [
-          "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
-          "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+          "Jan",
+          "Feb",
+          "Mar",
+          "Apr",
+          "Mei",
+          "Jun",
+          "Jul",
+          "Agu",
+          "Sep",
+          "Okt",
+          "Nov",
+          "Des",
         ];
         const dateStr = date
           ? `${String(date.getDate()).padStart(2, "0")} ${months[date.getMonth()]} ${date.getFullYear()}`
@@ -575,7 +612,9 @@ export default function FinancePage() {
         let total = 0;
         if (Array.isArray(item.service_orders)) {
           item.service_orders.forEach((s: any) => {
-            total += (Number(s.price) || 0) * (Number(s.amount) || Number(s.amounth) || 1);
+            total +=
+              (Number(s.price) || 0) *
+              (Number(s.amount) || Number(s.amounth) || 1);
           });
         }
         if (Array.isArray(item.sparepart_orders)) {
@@ -610,13 +649,15 @@ export default function FinancePage() {
   // Handle Cash Deposit Receive
   const toggleOrder = (orderId: string) => {
     setSelectedOrders((curr) =>
-      curr.includes(orderId) ? curr.filter((id) => id !== orderId) : [...curr, orderId]
+      curr.includes(orderId)
+        ? curr.filter((id) => id !== orderId)
+        : [...curr, orderId],
     );
   };
 
   const receiveCashDeposit = async (group: CashGroup) => {
     const ordersToReceive = group.orders.filter((order) =>
-      selectedOrders.includes(order.id)
+      selectedOrders.includes(order.id),
     );
 
     if (ordersToReceive.length === 0) {
@@ -626,7 +667,7 @@ export default function FinancePage() {
 
     const total = ordersToReceive.reduce((sum, order) => sum + order.amount, 0);
     const confirmed = window.confirm(
-      `Terima setoran uang tunai dari ${group.name} sebesar ${formatRupiah(total)}?`
+      `Terima setoran uang tunai dari ${group.name} sebesar ${formatRupiah(total)}?`,
     );
     if (!confirmed) return;
 
@@ -641,8 +682,8 @@ export default function FinancePage() {
             id: ord.id,
             paid_to: note,
             notes: `Setoran kas tunai diterima oleh ${note}`,
-          })
-        )
+          }),
+        ),
       );
 
       // 2. Insert into cash_deposits table
@@ -657,7 +698,9 @@ export default function FinancePage() {
       });
 
       alert(`Setoran kas dari ${group.name} berhasil diterima dan dicatat!`);
-      setSelectedOrders((curr) => curr.filter((id) => !ordersToReceive.some((o) => o.id === id)));
+      setSelectedOrders((curr) =>
+        curr.filter((id) => !ordersToReceive.some((o) => o.id === id)),
+      );
       setCashNotes((curr) => ({ ...curr, [group.id]: "" }));
       await fetchData();
     } catch (err) {
@@ -710,7 +753,9 @@ export default function FinancePage() {
     if (!confirm("Hapus catatan pengeluaran ini?")) return;
     try {
       await deleteExpenditure(id);
-      setExpenditures((curr) => curr.filter((item) => String(item.id) !== String(id)));
+      setExpenditures((curr) =>
+        curr.filter((item) => String(item.id) !== String(id)),
+      );
     } catch (err) {
       console.error("Failed to delete expenditure:", err);
       alert("Gagal menghapus pengeluaran.");
@@ -757,7 +802,9 @@ export default function FinancePage() {
     if (!confirm("Hapus catatan pendapatan ini?")) return;
     try {
       await deleteOtherIncome(id);
-      setOtherIncomes((curr) => curr.filter((item) => String(item.id) !== String(id)));
+      setOtherIncomes((curr) =>
+        curr.filter((item) => String(item.id) !== String(id)),
+      );
     } catch (err) {
       console.error("Failed to delete other income:", err);
       alert("Gagal menghapus pendapatan lainnya.");
@@ -769,7 +816,8 @@ export default function FinancePage() {
     "Laba Rugi": "Laporan pendapatan, biaya, dan laba bersih perusahaan",
     "Pendapatan Lainnya": "Kelola pendapatan non-order operasional",
     Pengeluaran: "Kelola pengeluaran operasional dan biaya modal",
-    "Setoran Kas": "Penerimaan uang tunai dari teknisi/karyawan ke administrasi",
+    "Setoran Kas":
+      "Penerimaan uang tunai dari teknisi/karyawan ke administrasi",
     Piutang: "Daftar tagihan yang belum dilunasi oleh pelanggan",
     Komisi: "Data komisi pelaksana dari seluruh order yang telah selesai",
   };
@@ -799,20 +847,18 @@ export default function FinancePage() {
           {activeTab === "Pengeluaran" && (
             <button
               onClick={() => setShowExpenditureModal(true)}
-              className="flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700"
+              className="flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-2 text-xs text-white shadow-sm transition hover:bg-rose-700"
             >
-              <Plus size={14} />
-              + Tambah Pengeluaran
+              <Plus size={14} />+ Tambah Pengeluaran
             </button>
           )}
 
           {activeTab === "Pendapatan Lainnya" && (
             <button
               onClick={() => setShowIncomeModal(true)}
-              className="flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+              className="flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs text-white shadow-sm transition hover:bg-emerald-700"
             >
-              <Plus size={14} />
-              + Pendapatan Baru
+              <Plus size={14} />+ Pendapatan Baru
             </button>
           )}
         </div>
@@ -823,7 +869,7 @@ export default function FinancePage() {
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-full px-3.5 py-1.5 text-xs transition ${
                 activeTab === tab
                   ? "bg-blue-600 text-white shadow-sm"
                   : "bg-white text-slate-600 border border-slate-200 hover:border-blue-400 hover:text-blue-600"
@@ -838,7 +884,9 @@ export default function FinancePage() {
       {/* Date Filter Bar */}
       <section className="mb-5 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
         <div className="flex flex-col gap-1">
-          <label className="text-[11px] font-medium text-slate-500">Filter Bulan</label>
+          <label className="text-[11px] font-medium text-slate-500">
+            Filter Bulan
+          </label>
           <input
             type="month"
             value={month}
@@ -853,7 +901,9 @@ export default function FinancePage() {
 
         <div className="flex items-center gap-2">
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-medium text-slate-500">Dari Tanggal</label>
+            <label className="text-[11px] font-medium text-slate-500">
+              Dari Tanggal
+            </label>
             <input
               type="date"
               value={startDate}
@@ -866,7 +916,9 @@ export default function FinancePage() {
           </div>
           <span className="self-center pt-4 text-xs text-slate-400">s/d</span>
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-medium text-slate-500">Sampai Tanggal</label>
+            <label className="text-[11px] font-medium text-slate-500">
+              Sampai Tanggal
+            </label>
             <input
               type="date"
               value={endDate}
@@ -886,7 +938,9 @@ export default function FinancePage() {
               setStartDate("");
               setEndDate("");
               const now = new Date();
-              setMonth(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`);
+              setMonth(
+                `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
+              );
             }}
             className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-600 hover:bg-slate-100"
           >
@@ -903,7 +957,9 @@ export default function FinancePage() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <SummaryCard
               title="Pendapatan Order"
-              value={financeBreakdown.totalIncome - financeBreakdown.totalOtherIncome}
+              value={
+                financeBreakdown.totalIncome - financeBreakdown.totalOtherIncome
+              }
               subtitle={`${financeBreakdown.paidCount} order lunas`}
               color="text-emerald-700"
             />
@@ -929,14 +985,23 @@ export default function FinancePage() {
               title="Laba Bersih"
               value={financeBreakdown.netProfit}
               subtitle="Pendapatan − Biaya"
-              color={financeBreakdown.netProfit >= 0 ? "text-emerald-700" : "text-rose-600"}
+              color={
+                financeBreakdown.netProfit >= 0
+                  ? "text-emerald-700"
+                  : "text-rose-600"
+              }
             />
           </div>
 
           <div className="max-w-3xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-200 px-5 py-3.5 bg-slate-50/50">
-              <h2 className="text-sm font-bold text-slate-900">Rincian Laporan Laba Rugi</h2>
-              <p className="text-xs text-slate-500">Perhitungan pendapatan bersih dikurangi biaya modal & operasional</p>
+              <h2 className="text-sm font-bold text-slate-900">
+                Rincian Laporan Laba Rugi
+              </h2>
+              <p className="text-xs text-slate-500">
+                Perhitungan pendapatan bersih dikurangi biaya modal &
+                operasional
+              </p>
             </div>
 
             <div className="divide-y divide-slate-100 text-xs">
@@ -945,19 +1010,27 @@ export default function FinancePage() {
               </div>
               <div className="flex justify-between px-5 py-2.5 text-slate-700">
                 <span>Pendapatan Jasa Servis AC</span>
-                <span className="font-medium">{formatRupiah(financeBreakdown.serviceRevenue)}</span>
+                <span className="font-medium">
+                  {formatRupiah(financeBreakdown.serviceRevenue)}
+                </span>
               </div>
               <div className="flex justify-between px-5 py-2.5 text-slate-700">
                 <span>Pendapatan Sparepart / Freon</span>
-                <span className="font-medium">{formatRupiah(financeBreakdown.sparepartRevenue)}</span>
+                <span className="font-medium">
+                  {formatRupiah(financeBreakdown.sparepartRevenue)}
+                </span>
               </div>
               <div className="flex justify-between px-5 py-2.5 text-slate-700">
                 <span>Pendapatan Unit / Produk AC</span>
-                <span className="font-medium">{formatRupiah(financeBreakdown.productRevenue)}</span>
+                <span className="font-medium">
+                  {formatRupiah(financeBreakdown.productRevenue)}
+                </span>
               </div>
               <div className="flex justify-between px-5 py-2.5 text-slate-700">
                 <span>Pendapatan Non-Order Lainnya</span>
-                <span className="font-medium">{formatRupiah(financeBreakdown.totalOtherIncome)}</span>
+                <span className="font-medium">
+                  {formatRupiah(financeBreakdown.totalOtherIncome)}
+                </span>
               </div>
               <div className="flex justify-between bg-emerald-50/70 px-5 py-3 font-bold text-emerald-900">
                 <span>Total Pendapatan</span>
@@ -969,23 +1042,33 @@ export default function FinancePage() {
               </div>
               <div className="flex justify-between px-5 py-2.5 text-slate-700">
                 <span>Modal Sparepart & Bahan</span>
-                <span className="font-medium">− {formatRupiah(financeBreakdown.sparepartCost)}</span>
+                <span className="font-medium">
+                  − {formatRupiah(financeBreakdown.sparepartCost)}
+                </span>
               </div>
               <div className="flex justify-between px-5 py-2.5 text-slate-700">
                 <span>Modal Produk / Unit</span>
-                <span className="font-medium">− {formatRupiah(financeBreakdown.productCost)}</span>
+                <span className="font-medium">
+                  − {formatRupiah(financeBreakdown.productCost)}
+                </span>
               </div>
               <div className="flex justify-between px-5 py-2.5 text-slate-700">
                 <span>Biaya Lain-lain Order</span>
-                <span className="font-medium">− {formatRupiah(financeBreakdown.otherCost)}</span>
+                <span className="font-medium">
+                  − {formatRupiah(financeBreakdown.otherCost)}
+                </span>
               </div>
               <div className="flex justify-between px-5 py-2.5 text-slate-700">
                 <span>Komisi Pelaksana (Mitra / Teknisi)</span>
-                <span className="font-medium">− {formatRupiah(financeBreakdown.totalCommissions)}</span>
+                <span className="font-medium">
+                  − {formatRupiah(financeBreakdown.totalCommissions)}
+                </span>
               </div>
               <div className="flex justify-between px-5 py-2.5 text-slate-700">
                 <span>Pengeluaran Operasional Perusahaan</span>
-                <span className="font-medium">− {formatRupiah(financeBreakdown.totalOperationalExpenditure)}</span>
+                <span className="font-medium">
+                  − {formatRupiah(financeBreakdown.totalOperationalExpenditure)}
+                </span>
               </div>
               <div className="flex justify-between bg-rose-50/70 px-5 py-3 font-bold text-rose-900">
                 <span>Total Biaya & Pengeluaran</span>
@@ -994,10 +1077,16 @@ export default function FinancePage() {
 
               <div className="flex items-center justify-between bg-slate-900 px-5 py-4 text-white">
                 <div>
-                  <h3 className="text-sm font-bold">LABA BERSIH (NET PROFIT)</h3>
-                  <p className="text-[11px] text-slate-400">Total Pendapatan − Total Pengeluaran</p>
+                  <h3 className="text-sm font-bold">
+                    LABA BERSIH (NET PROFIT)
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    Total Pendapatan − Total Pengeluaran
+                  </p>
                 </div>
-                <span className={`text-base font-bold ${financeBreakdown.netProfit >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                <span
+                  className={`text-base font-bold ${financeBreakdown.netProfit >= 0 ? "text-emerald-400" : "text-rose-400"}`}
+                >
                   {formatRupiah(financeBreakdown.netProfit)}
                 </span>
               </div>
@@ -1014,7 +1103,10 @@ export default function FinancePage() {
           <div className="flex items-center justify-between">
             <SummaryCard
               title="Total Pendapatan Lainnya"
-              value={filteredOtherIncomes.reduce((s, i) => s + Number(i.amount || 0), 0)}
+              value={filteredOtherIncomes.reduce(
+                (s, i) => s + Number(i.amount || 0),
+                0,
+              )}
               subtitle={`${filteredOtherIncomes.length} entri pendapatan`}
               color="text-emerald-700"
             />
@@ -1023,8 +1115,12 @@ export default function FinancePage() {
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-100 px-5 py-3.5 flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Daftar Pendapatan Di Luar Order</h3>
-                <p className="text-xs text-slate-500">Pendapatan penjualan barang bekas, konsultasi, bonus, dll</p>
+                <h3 className="text-sm font-bold text-slate-900">
+                  Daftar Pendapatan Di Luar Order
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Pendapatan penjualan barang bekas, konsultasi, bonus, dll
+                </p>
               </div>
               <button
                 onClick={() => setShowIncomeModal(true)}
@@ -1050,14 +1146,20 @@ export default function FinancePage() {
                   {filteredOtherIncomes.length > 0 ? (
                     filteredOtherIncomes.map((item) => (
                       <tr key={item.id} className="hover:bg-slate-50/80">
-                        <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{item.date}</td>
-                        <td className="px-4 py-3 font-semibold text-slate-900">{item.title}</td>
+                        <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
+                          {item.date}
+                        </td>
+                        <td className="px-4 py-3 font-semibold text-slate-900">
+                          {item.title}
+                        </td>
                         <td className="px-4 py-3">
                           <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 border border-emerald-100">
                             {item.source || "Umum"}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-slate-500">{item.description || "-"}</td>
+                        <td className="px-4 py-3 text-slate-500">
+                          {item.description || "-"}
+                        </td>
                         <td className="px-4 py-3 text-right font-bold text-emerald-700 whitespace-nowrap">
                           {formatRupiah(Number(item.amount))}
                         </td>
@@ -1074,7 +1176,10 @@ export default function FinancePage() {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={6} className="px-4 py-12 text-center text-slate-400">
+                      <td
+                        colSpan={6}
+                        className="px-4 py-12 text-center text-slate-400"
+                      >
                         Belum ada data pendapatan lainnya pada periode ini.
                       </td>
                     </tr>
@@ -1094,7 +1199,10 @@ export default function FinancePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <SummaryCard
               title="Total Pengeluaran Operasional"
-              value={filteredExpenditures.reduce((s, e) => s + Number(e.amount || 0), 0)}
+              value={filteredExpenditures.reduce(
+                (s, e) => s + Number(e.amount || 0),
+                0,
+              )}
               subtitle={`${filteredExpenditures.length} pengeluaran tercatat`}
               color="text-rose-600"
             />
@@ -1103,9 +1211,12 @@ export default function FinancePage() {
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-100 px-5 py-3.5 flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Catatan Pengeluaran & Biaya Operasional</h3>
+                <h3 className="text-sm font-bold text-slate-900">
+                  Catatan Pengeluaran & Biaya Operasional
+                </h3>
                 <p className="text-xs text-slate-500">
-                  Data pengeluaran dari tabel <code>expenditures</code> & <code>expenditure_categories</code>
+                  Data pengeluaran dari tabel <code>expenditures</code> &{" "}
+                  <code>expenditure_categories</code>
                 </p>
               </div>
               <button
@@ -1134,20 +1245,30 @@ export default function FinancePage() {
                     filteredExpenditures.map((item) => {
                       const catName =
                         item.category?.name ||
-                        expenditureCategories.find((c) => String(c.id) === String(item.category_id))?.name ||
+                        expenditureCategories.find(
+                          (c) => String(c.id) === String(item.category_id),
+                        )?.name ||
                         "Umum";
 
                       return (
                         <tr key={item.id} className="hover:bg-slate-50/80">
-                          <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{item.date}</td>
-                          <td className="px-4 py-3 font-semibold text-slate-900">{item.title}</td>
+                          <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
+                            {item.date}
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-slate-900">
+                            {item.title}
+                          </td>
                           <td className="px-4 py-3">
                             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700 border border-slate-200">
                               {catName}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-slate-600">{item.payment_method || "Tunai"}</td>
-                          <td className="px-4 py-3 text-slate-500">{item.description || "-"}</td>
+                          <td className="px-4 py-3 text-slate-600">
+                            {item.payment_method || "Tunai"}
+                          </td>
+                          <td className="px-4 py-3 text-slate-500">
+                            {item.description || "-"}
+                          </td>
                           <td className="px-4 py-3 text-right font-bold text-rose-600 whitespace-nowrap">
                             − {formatRupiah(Number(item.amount))}
                           </td>
@@ -1165,7 +1286,10 @@ export default function FinancePage() {
                     })
                   ) : (
                     <tr>
-                      <td colSpan={7} className="px-4 py-12 text-center text-slate-400">
+                      <td
+                        colSpan={7}
+                        className="px-4 py-12 text-center text-slate-400"
+                      >
                         Belum ada catatan pengeluaran di periode ini.
                       </td>
                     </tr>
@@ -1191,8 +1315,9 @@ export default function FinancePage() {
                   Uang Kas Tunai Yang Masih Dipegang Karyawan / Teknisi
                 </h4>
                 <p className="mt-0.5 text-xs text-amber-700">
-                  Uang tunai hasil pembayaran langsung dari pelanggan yang belum disetor ke admin / kasir kantor.
-                  Centang order dan klik <b>Terima Setoran</b> untuk mencatat serah terima kas.
+                  Uang tunai hasil pembayaran langsung dari pelanggan yang belum
+                  disetor ke admin / kasir kantor. Centang order dan klik{" "}
+                  <b>Terima Setoran</b> untuk mencatat serah terima kas.
                 </p>
               </div>
             </div>
@@ -1202,13 +1327,16 @@ export default function FinancePage() {
           {cashGroups.length > 0 ? (
             cashGroups.map((group) => {
               const selectedGroupOrders = group.orders.filter((order) =>
-                selectedOrders.includes(order.id)
+                selectedOrders.includes(order.id),
               );
               const selectedTotal = selectedGroupOrders.reduce(
                 (sum, order) => sum + order.amount,
-                0
+                0,
               );
-              const groupTotal = group.orders.reduce((sum, order) => sum + order.amount, 0);
+              const groupTotal = group.orders.reduce(
+                (sum, order) => sum + order.amount,
+                0,
+              );
 
               return (
                 <div
@@ -1217,7 +1345,9 @@ export default function FinancePage() {
                 >
                   <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-3">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold text-slate-900">{group.name}</h3>
+                      <h3 className="text-sm font-bold text-slate-900">
+                        {group.name}
+                      </h3>
                       <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-semibold text-orange-800">
                         {group.orders.length} order tunai
                       </span>
@@ -1241,7 +1371,9 @@ export default function FinancePage() {
                             className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                           />
                           <span className="truncate text-xs text-slate-700">
-                            <span className="font-semibold text-slate-900">{order.invoice}</span>
+                            <span className="font-semibold text-slate-900">
+                              {order.invoice}
+                            </span>
                             <span className="ml-1 text-slate-500">
                               · {order.customer} ({order.date})
                             </span>
@@ -1259,7 +1391,10 @@ export default function FinancePage() {
                       type="text"
                       value={cashNotes[group.id] || ""}
                       onChange={(e) =>
-                        setCashNotes((curr) => ({ ...curr, [group.id]: e.target.value }))
+                        setCashNotes((curr) => ({
+                          ...curr,
+                          [group.id]: e.target.value,
+                        }))
                       }
                       placeholder="Nama admin penerima setoran (contoh: Admin Kasir)"
                       className="h-9 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-xs outline-none focus:border-blue-500"
@@ -1267,7 +1402,10 @@ export default function FinancePage() {
 
                     <button
                       onClick={() => receiveCashDeposit(group)}
-                      disabled={selectedGroupOrders.length === 0 || receivingGroup === group.id}
+                      disabled={
+                        selectedGroupOrders.length === 0 ||
+                        receivingGroup === group.id
+                      }
                       className="h-9 rounded-lg bg-emerald-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {receivingGroup === group.id
@@ -1291,7 +1429,8 @@ export default function FinancePage() {
                 Semua uang kas tunai telah disetorkan ke admin!
               </p>
               <p className="mt-0.5 text-xs text-slate-500">
-                Tidak ada pembayaran tunai yang sedang dipegang oleh teknisi atau karyawan.
+                Tidak ada pembayaran tunai yang sedang dipegang oleh teknisi
+                atau karyawan.
               </p>
             </div>
           )}
@@ -1299,8 +1438,12 @@ export default function FinancePage() {
           {/* Cash Deposit History */}
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-100 px-5 py-3.5">
-              <h3 className="text-sm font-bold text-slate-900">Riwayat Setoran Kas Tunai</h3>
-              <p className="text-xs text-slate-500">Catatan serah terima kas tunai dari teknisi ke administrasi</p>
+              <h3 className="text-sm font-bold text-slate-900">
+                Riwayat Setoran Kas Tunai
+              </h3>
+              <p className="text-xs text-slate-500">
+                Catatan serah terima kas tunai dari teknisi ke administrasi
+              </p>
             </div>
 
             <div className="overflow-x-auto">
@@ -1320,20 +1463,33 @@ export default function FinancePage() {
                     cashDeposits.map((item) => (
                       <tr key={item.id} className="hover:bg-slate-50/80">
                         <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
-                          {item.created_at ? new Date(item.created_at).toLocaleString("id-ID") : "-"}
+                          {item.created_at
+                            ? new Date(item.created_at).toLocaleString("id-ID")
+                            : "-"}
                         </td>
-                        <td className="px-4 py-3 font-semibold text-slate-900">{item.technician_name}</td>
-                        <td className="px-4 py-3 text-center font-medium">{item.order_count}</td>
+                        <td className="px-4 py-3 font-semibold text-slate-900">
+                          {item.technician_name}
+                        </td>
+                        <td className="px-4 py-3 text-center font-medium">
+                          {item.order_count}
+                        </td>
                         <td className="px-4 py-3 text-right font-bold text-emerald-700 whitespace-nowrap">
                           {formatRupiah(Number(item.total_amount))}
                         </td>
-                        <td className="px-4 py-3 font-medium text-slate-800">{item.received_by}</td>
-                        <td className="px-4 py-3 text-slate-500">{item.notes || "-"}</td>
+                        <td className="px-4 py-3 font-medium text-slate-800">
+                          {item.received_by}
+                        </td>
+                        <td className="px-4 py-3 text-slate-500">
+                          {item.notes || "-"}
+                        </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
+                      <td
+                        colSpan={6}
+                        className="px-4 py-8 text-center text-slate-400"
+                      >
                         Belum ada riwayat setoran kas yang tersimpan.
                       </td>
                     </tr>
@@ -1361,8 +1517,12 @@ export default function FinancePage() {
 
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-100 px-5 py-3.5">
-              <h3 className="text-sm font-bold text-slate-900">Daftar Piutang & Tagihan Pelanggan</h3>
-              <p className="text-xs text-slate-500">Order yang belum lunas (status pembayaran unpaid / belum lunas)</p>
+              <h3 className="text-sm font-bold text-slate-900">
+                Daftar Piutang & Tagihan Pelanggan
+              </h3>
+              <p className="text-xs text-slate-500">
+                Order yang belum lunas (status pembayaran unpaid / belum lunas)
+              </p>
             </div>
 
             <div className="overflow-x-auto">
@@ -1383,11 +1543,21 @@ export default function FinancePage() {
                   {receivables.length > 0 ? (
                     receivables.map((r) => (
                       <tr key={r.id} className="hover:bg-slate-50/80">
-                        <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{r.date}</td>
-                        <td className="px-4 py-3 font-semibold text-blue-600">{r.invoice}</td>
-                        <td className="px-4 py-3 font-medium text-slate-900">{r.customer}</td>
-                        <td className="px-4 py-3 text-slate-500">{r.phone || "-"}</td>
-                        <td className="px-4 py-3 text-slate-600">{r.technician}</td>
+                        <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
+                          {r.date}
+                        </td>
+                        <td className="px-4 py-3 font-semibold text-blue-600">
+                          {r.invoice}
+                        </td>
+                        <td className="px-4 py-3 font-medium text-slate-900">
+                          {r.customer}
+                        </td>
+                        <td className="px-4 py-3 text-slate-500">
+                          {r.phone || "-"}
+                        </td>
+                        <td className="px-4 py-3 text-slate-600">
+                          {r.technician}
+                        </td>
                         <td className="px-4 py-3">
                           <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 border border-amber-200">
                             {r.status}
@@ -1408,7 +1578,10 @@ export default function FinancePage() {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={8} className="px-4 py-12 text-center text-slate-400">
+                      <td
+                        colSpan={8}
+                        className="px-4 py-12 text-center text-slate-400"
+                      >
                         Semua tagihan lunas! Tidak ada piutang pada periode ini.
                       </td>
                     </tr>
@@ -1453,9 +1626,12 @@ export default function FinancePage() {
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-100 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Daftar Komisi Pelaksana & Mitra</h3>
+                <h3 className="text-sm font-bold text-slate-900">
+                  Daftar Komisi Pelaksana & Mitra
+                </h3>
                 <p className="text-xs text-slate-500">
-                  Data komisi real-time dari tabel <code>partner_commissions</code>
+                  Data komisi real-time dari tabel{" "}
+                  <code>partner_commissions</code>
                 </p>
               </div>
 
@@ -1497,20 +1673,30 @@ export default function FinancePage() {
                         c.status === "Dibayarkan"
                           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                           : c.status === "Diproses"
-                          ? "bg-blue-50 text-blue-700 border-blue-200"
-                          : "bg-amber-50 text-amber-700 border-amber-200";
+                            ? "bg-blue-50 text-blue-700 border-blue-200"
+                            : "bg-amber-50 text-amber-700 border-amber-200";
 
                       return (
                         <tr key={c.id} className="hover:bg-slate-50/80">
-                          <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{c.date || "-"}</td>
-                          <td className="px-4 py-3 font-medium text-blue-600">{c.invoice}</td>
-                          <td className="px-4 py-3 font-semibold text-slate-900">{c.technicianName}</td>
-                          <td className="px-4 py-3 text-slate-600">{c.service}</td>
+                          <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
+                            {c.date || "-"}
+                          </td>
+                          <td className="px-4 py-3 font-medium text-blue-600">
+                            {c.invoice}
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-slate-900">
+                            {c.technicianName}
+                          </td>
+                          <td className="px-4 py-3 text-slate-600">
+                            {c.service}
+                          </td>
                           <td className="px-4 py-3 text-right text-slate-700">
                             {formatRupiah(c.orderTotal)}
                           </td>
                           <td className="px-4 py-3 text-center text-slate-500">
-                            {c.commissionRate > 0 ? `${c.commissionRate}%` : "-"}
+                            {c.commissionRate > 0
+                              ? `${c.commissionRate}%`
+                              : "-"}
                           </td>
                           <td className="px-4 py-3 text-right font-bold text-orange-600 whitespace-nowrap">
                             {formatRupiah(c.commissionAmount)}
@@ -1527,7 +1713,10 @@ export default function FinancePage() {
                     })
                   ) : (
                     <tr>
-                      <td colSpan={8} className="px-4 py-12 text-center text-slate-400">
+                      <td
+                        colSpan={8}
+                        className="px-4 py-12 text-center text-slate-400"
+                      >
                         Tidak ada data komisi untuk filter ini.
                       </td>
                     </tr>
@@ -1545,7 +1734,7 @@ export default function FinancePage() {
       {showExpenditureModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="text-base font-bold text-slate-900">Catat Pengeluaran Baru</h3>
+            <h3 className=" text-slate-900">Catat Pengeluaran Baru</h3>
             <p className="mt-0.5 text-xs text-slate-500">
               Disimpan ke database tabel <code>expenditures</code>
             </p>
@@ -1560,7 +1749,9 @@ export default function FinancePage() {
                   required
                   placeholder="Contoh: Bensin Operasional Motor 1"
                   value={expForm.title}
-                  onChange={(e) => setExpForm({ ...expForm, title: e.target.value })}
+                  onChange={(e) =>
+                    setExpForm({ ...expForm, title: e.target.value })
+                  }
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                 />
               </div>
@@ -1576,16 +1767,22 @@ export default function FinancePage() {
                     min={1}
                     placeholder="Contoh: 50000"
                     value={expForm.amount}
-                    onChange={(e) => setExpForm({ ...expForm, amount: e.target.value })}
+                    onChange={(e) =>
+                      setExpForm({ ...expForm, amount: e.target.value })
+                    }
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">Tanggal</label>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Tanggal
+                  </label>
                   <input
                     type="date"
                     value={expForm.date}
-                    onChange={(e) => setExpForm({ ...expForm, date: e.target.value })}
+                    onChange={(e) =>
+                      setExpForm({ ...expForm, date: e.target.value })
+                    }
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
@@ -1593,10 +1790,14 @@ export default function FinancePage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">Kategori</label>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Kategori
+                  </label>
                   <select
                     value={expForm.category_id}
-                    onChange={(e) => setExpForm({ ...expForm, category_id: e.target.value })}
+                    onChange={(e) =>
+                      setExpForm({ ...expForm, category_id: e.target.value })
+                    }
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-blue-500"
                   >
                     <option value="">Pilih Kategori...</option>
@@ -1608,10 +1809,14 @@ export default function FinancePage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">Metode Bayar</label>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Metode Bayar
+                  </label>
                   <select
                     value={expForm.payment_method}
-                    onChange={(e) => setExpForm({ ...expForm, payment_method: e.target.value })}
+                    onChange={(e) =>
+                      setExpForm({ ...expForm, payment_method: e.target.value })
+                    }
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-blue-500"
                   >
                     <option value="Tunai">Tunai / Cash</option>
@@ -1622,12 +1827,16 @@ export default function FinancePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700">Keterangan Tambahan</label>
+                <label className="block text-xs font-medium text-slate-700">
+                  Keterangan Tambahan
+                </label>
                 <textarea
                   rows={2}
                   placeholder="Catatan tambahan (opsional)"
                   value={expForm.description}
-                  onChange={(e) => setExpForm({ ...expForm, description: e.target.value })}
+                  onChange={(e) =>
+                    setExpForm({ ...expForm, description: e.target.value })
+                  }
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-blue-500"
                 />
               </div>
@@ -1659,7 +1868,7 @@ export default function FinancePage() {
       {showIncomeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="text-base font-bold text-slate-900">Catat Pendapatan Lainnya</h3>
+            <h3 className=" text-slate-900">Catat Pendapatan Lainnya</h3>
             <p className="mt-0.5 text-xs text-slate-500">
               Disimpan ke database tabel <code>other_incomes</code>
             </p>
@@ -1674,7 +1883,9 @@ export default function FinancePage() {
                   required
                   placeholder="Contoh: Penjualan Tembaga Pipa Bekas"
                   value={incomeForm.title}
-                  onChange={(e) => setIncomeForm({ ...incomeForm, title: e.target.value })}
+                  onChange={(e) =>
+                    setIncomeForm({ ...incomeForm, title: e.target.value })
+                  }
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-blue-500"
                 />
               </div>
@@ -1690,39 +1901,56 @@ export default function FinancePage() {
                     min={1}
                     placeholder="Contoh: 150000"
                     value={incomeForm.amount}
-                    onChange={(e) => setIncomeForm({ ...incomeForm, amount: e.target.value })}
+                    onChange={(e) =>
+                      setIncomeForm({ ...incomeForm, amount: e.target.value })
+                    }
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-blue-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">Tanggal</label>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Tanggal
+                  </label>
                   <input
                     type="date"
                     value={incomeForm.date}
-                    onChange={(e) => setIncomeForm({ ...incomeForm, date: e.target.value })}
+                    onChange={(e) =>
+                      setIncomeForm({ ...incomeForm, date: e.target.value })
+                    }
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700">Sumber / Asal</label>
+                <label className="block text-xs font-medium text-slate-700">
+                  Sumber / Asal
+                </label>
                 <input
                   type="text"
                   placeholder="Contoh: Barang Bekas / Bonus Vendor"
                   value={incomeForm.source}
-                  onChange={(e) => setIncomeForm({ ...incomeForm, source: e.target.value })}
+                  onChange={(e) =>
+                    setIncomeForm({ ...incomeForm, source: e.target.value })
+                  }
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-blue-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700">Catatan</label>
+                <label className="block text-xs font-medium text-slate-700">
+                  Catatan
+                </label>
                 <textarea
                   rows={2}
                   placeholder="Catatan tambahan (opsional)"
                   value={incomeForm.description}
-                  onChange={(e) => setIncomeForm({ ...incomeForm, description: e.target.value })}
+                  onChange={(e) =>
+                    setIncomeForm({
+                      ...incomeForm,
+                      description: e.target.value,
+                    })
+                  }
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs outline-none focus:border-blue-500"
                 />
               </div>

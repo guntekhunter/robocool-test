@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { getDashboardData } from "../fetch/get/fetch";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import { Calendar, CheckCircle2, Clock, Phone, AlertCircle, RefreshCw } from "lucide-react";
+import { StatCard, DataCard } from "@/app/components/global";
 
 const formatRupiah = (value: number) =>
   new Intl.NumberFormat("id-ID").format(value);
@@ -488,44 +489,32 @@ export default function Dashboard() {
         {/* Summary Cards */}
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
           {summary.map((item) => (
-            <div
+            <StatCard
               key={item.title}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm"
-            >
-              <p className="text-[9px] font-medium uppercase tracking-wide text-slate-500">
-                {item.title}
-              </p>
-
-              <h2
-                className={`mt-1 text-lg font-bold leading-tight ${item.color}`}
-              >
-                {loading ? "..." : item.value}
-              </h2>
-
-              <p className="mt-1 text-[9px] text-slate-500">
-                {loading ? "Memuat data..." : item.description}
-              </p>
-            </div>
+              label={item.title}
+              value={loading ? "..." : item.value}
+              valueColor={item.color}
+              subtitle={loading ? "Memuat data..." : item.description}
+            />
           ))}
         </div>
 
         {/* Schedule and WhatsApp */}
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
           {/* Today's Schedule */}
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
-            <div className="flex items-center justify-between border-b border-slate-100 px-3 py-3">
-              <h3 className="text-xs font-semibold text-slate-800">
-                Jadwal Hari Ini ({todaySchedules.length})
-              </h3>
-
+          <DataCard
+            className="lg:col-span-2"
+            noPadding
+            title={`Jadwal Hari Ini (${todaySchedules.length})`}
+            headerActions={
               <Link
                 href="/tugas"
                 className="text-[10px] font-medium text-blue-600 hover:text-blue-800"
               >
                 Lihat semua tugas →
               </Link>
-            </div>
-
+            }
+          >
             {loading ? (
               <div className="flex min-h-[100px] items-center justify-center">
                 <p className="text-[11px] text-slate-400">Memuat jadwal...</p>
@@ -574,16 +563,10 @@ export default function Dashboard() {
                 ))}
               </div>
             )}
-          </div>
+          </DataCard>
 
           {/* WhatsApp Actions */}
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-100 px-3 py-3">
-              <h3 className="text-xs font-semibold text-slate-800">
-                Aksi WA Hari Ini
-              </h3>
-            </div>
-
+          <DataCard title="Aksi WA Hari Ini" noPadding>
             <div>
               {waActions.map((action, index) => (
                 <div
@@ -606,24 +589,22 @@ export default function Dashboard() {
                 </div>
               ))}
             </div>
-          </div>
+          </DataCard>
         </div>
 
         {/* Revenue Chart */}
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-slate-100 px-3 py-3">
-            <h3 className="text-xs font-semibold text-slate-800">
-              Tren Omzet 12 Bulan Terakhir
-            </h3>
+        <DataCard
+          title="Tren Omzet 12 Bulan Terakhir"
+          headerActions={
             <Link
               href="/keuangan"
               className="text-[10px] font-medium text-blue-600 hover:text-blue-800"
             >
               Detail Keuangan →
             </Link>
-          </div>
-
-          <div className="px-3 pb-3 pt-5">
+          }
+          bodyClassName="pt-5"
+        >
             {/* Chart */}
             <div className="flex h-[115px] items-end gap-1">
               {monthlyData.map((item) => {
@@ -672,8 +653,7 @@ export default function Dashboard() {
               Batang = omzet (di luar pajak), angka bawah = jumlah order selesai
               & lunas.
             </p>
-          </div>
-        </div>
+        </DataCard>
       </div>
     </div>
   );

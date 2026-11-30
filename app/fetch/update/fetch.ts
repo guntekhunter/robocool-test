@@ -71,3 +71,14 @@ export const updateAttendance = async (data: UpdateAttendancePayload) => {
   return await axios.patch("/api/update/update-attendance", data);
 };
 
+export type UpdateCommissionStatusPayload = {
+  id: string;
+  status?: string;
+  paid_at?: string;
+  notes?: string;
+};
+
+export const updateCommissionStatus = async (data: UpdateCommissionStatusPayload) => {
+  return await axios.patch("/api/update/update-commission-status", data);
+};
+
