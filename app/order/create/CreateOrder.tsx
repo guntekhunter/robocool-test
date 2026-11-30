@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import Section from "@/app/component/Section";
 import Field from "@/app/component/Field";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
@@ -10,18 +11,7 @@ import {
   getUnits,
   getUsers,
 } from "@/app/fetch/get/fetch";
-import {
-  createCustomer,
-  createOrder,
-  createServiceOrder,
-  createUnit,
-  createSparepartOrder,
-  createOtherCostsOrder,
-  createProductOrder,
-  createComplaintSchedule,
-  createAssignment,
-  createCommission,
-} from "@/app/fetch/add/fetch";
+import { AlertCircle, CheckCircle, X } from "lucide-react";
 
 export type CustomerOption = {
   id: string;
@@ -166,6 +156,11 @@ export default function CreateOrderPage() {
 
   // UI state
   const [submitting, setSubmitting] = useState(false);
+  const [toast, setToast] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+  const router = useRouter();
 
   // Totals
   const serviceTotal = services.reduce(
@@ -369,42 +364,23 @@ export default function CreateOrderPage() {
     setCustomerSearch(cust.name);
   };
 
-  // Submit flow
+  // Submit flow – single bulk API call
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     if (!userId) {
-      alert("Sesi login tidak ditemukan. Silakan login terlebih dahulu.");
+      setToast({ type: "error", message: "Sesi login tidak ditemukan. Silakan login terlebih dahulu." });
       return;
     }
 
     if (!customerId && (!customerName.trim() || !phone.trim())) {
-      alert("Isi nama dan nomor telepon pelanggan terlebih dahulu.");
+      setToast({ type: "error", message: "Isi nama dan nomor telepon pelanggan terlebih dahulu." });
       return;
     }
 
     setSubmitting(true);
 
     try {
-      let finalCustomerId = customerId;
-
-      // 1. Create Customer if new
-      if (!finalCustomerId) {
-        const customerRes = await createCustomer({
-          name: customerName.trim(),
-          phone: phone.trim(),
-          google_maps: googleMaps.trim() || null,
-          label: address.trim() || addressLabel.trim() || null,
-          type: customerCategory,
-        });
-
-        if (!customerRes?.data?.customer?.id) {
-          throw new Error("Gagal membuat pelanggan baru.");
-        }
-        finalCustomerId = customerRes.data.customer.id;
-      }
-
-      // 2. Create Order
       const primaryAssignee =
         selectedTechnicians.length > 0 ? selectedTechnicians[0] : null;
 
@@ -413,9 +389,8 @@ export default function CreateOrderPage() {
       const finalPaymentStatus = isCash ? "paid" : "unpaid";
       const finalPaymentType = isCash ? "cash" : (paymentType === "transfer" ? "transfer" : null);
 
-      const orderRes = await createOrder({
+      const payload: Record<string, unknown> = {
         user_id: userId,
-        customer: { customer_id: finalCustomerId },
         order: {
           commission_mode: "percentage",
           status: "pending",
@@ -424,146 +399,130 @@ export default function CreateOrderPage() {
           assign_to: primaryAssignee,
           paid_to: finalPaidTo,
         },
-      });
-
-      const createdOrder = orderRes?.data?.order;
-      if (!createdOrder?.id) {
-        throw new Error(
-          orderRes?.data?.error || "Gagal membuat pesanan (Order).",
-        );
-      }
-
-      const orderId = createdOrder.id;
-
-      // 3. Create Service Orders and associated Units
-      for (const srv of services) {
-        if (!srv.service_id) continue;
-
-        const srvRes = await createServiceOrder({
-          order_id: orderId,
-          services_id: srv.service_id,
-          amount: Number(srv.amount) || 1,
-          price: Number(srv.price) || 0,
-          warranty: srv.warranty || null,
-        });
-
-        const createdServiceOrderId = srvRes?.data?.service_order?.id;
-
-        // If unit info is filled or a new unit is being added, save to units table
-        if (srv.brand || srv.unit_type || srv.location || srv.pk) {
-          const isExisting =
-            srv.unitId &&
-            !srv.unitId.startsWith("temp-") &&
-            units.some((u) => u.id === srv.unitId && u.costumer_id);
-
-          // If it's a new or modified unit, save it to the database with customer_id & service_order_id
-          if (
-            !isExisting ||
-            srv.unitId.startsWith("temp-") ||
-            newUnitId !== null
-          ) {
-            await createUnit({
-              brand: srv.brand || "AC",
-              type: srv.unit_type || "Split Wall",
-              pk: srv.pk ? Number(srv.pk) || srv.pk : null,
-              location: srv.location || null,
-              service_order_id: createdServiceOrderId || null,
-              costumer_id: finalCustomerId,
-              customer_id: finalCustomerId,
-            });
-          }
-        }
-      }
-
-      // 4. Create Sparepart Orders
-      for (const sp of spareparts) {
-        if (!sp.information.trim()) continue;
-        await createSparepartOrder({
-          order_id: orderId,
+        services: services
+          .filter((s) => s.service_id)
+          .map((srv) => ({
+            service_id: srv.service_id,
+            unitId: srv.unitId,
+            brand: srv.brand,
+            pk: srv.pk,
+            unit_type: srv.unit_type,
+            location: srv.location,
+            amount: Number(srv.amount) || 1,
+            price: Number(srv.price) || 0,
+            warranty: srv.warranty || "",
+            isNewUnit:
+              !srv.unitId ||
+              srv.unitId.startsWith("temp-") ||
+              newUnitId !== null ||
+              !units.some((u) => u.id === srv.unitId && u.costumer_id),
+          })),
+        spareparts: spareparts.map((sp) => ({
           information: sp.information,
           amount: Number(sp.amount) || 1,
           price: Number(sp.price) || 0,
           capital_price: Number(sp.capital_price) || 0,
-        });
-      }
-
-      // 5. Create Other Cost Orders
-      for (const oc of otherCost) {
-        if (!oc.information.trim()) continue;
-        await createOtherCostsOrder({
-          order_id: orderId,
+        })),
+        other_costs: otherCost.map((oc) => ({
           information: oc.information,
           amount: Number(oc.amount) || 1,
           price: Number(oc.price) || 0,
           capital_price: Number(oc.capital_price) || 0,
-        });
-      }
-
-      // 6. Create Product Orders
-      for (const pr of products) {
-        if (!pr.name.trim()) continue;
-        await createProductOrder({
-          order_id: orderId,
+        })),
+        products: products.map((pr) => ({
           name: pr.name,
           amount: Number(pr.amount) || 1,
           price: Number(pr.price) || 0,
           capital_price: Number(pr.capital_price) || 0,
-        });
+        })),
+        schedule:
+          scheduleDate && scheduleTime && complaint.trim()
+            ? {
+                date: scheduleDate,
+                time: scheduleTime,
+                complaint_schedule: complaint,
+                notes: notes || null,
+              }
+            : null,
+        technicians: selectedTechnicians.map((techId) => {
+          const techObj = technicians.find((t) => t.id === techId);
+          return {
+            id: techId,
+            role: techObj?.role ?? 0,
+            commissionRate:
+              mitraCommissions[techId] !== undefined
+                ? mitraCommissions[techId]
+                : 30,
+          };
+        }),
+        total,
+      };
+
+      // Attach customer
+      if (customerId) {
+        payload.customer_id = customerId;
+      } else {
+        payload.new_customer = {
+          name: customerName.trim(),
+          phone: phone.trim(),
+          google_maps: googleMaps.trim() || null,
+          label: address.trim() || addressLabel.trim() || null,
+          type: customerCategory,
+        };
       }
 
-      // 7. Create Complaint Schedule if provided
-      if (scheduleDate && scheduleTime && complaint.trim()) {
-        await createComplaintSchedule({
-          order_id: orderId,
-          date: scheduleDate,
-          time: scheduleTime,
-          complaint_schedule: complaint,
-          notes: notes || null,
-        });
+      const res = await fetch("/api/create/create-order-bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data?.order?.id) {
+        throw new Error(data?.error || "Gagal membuat pesanan.");
       }
 
-      // 8. Create Assignments for all selected technicians
-      for (const techId of selectedTechnicians) {
-        await createAssignment({
-          order_id: orderId,
-          assigned_to: techId,
-          status: "assigned",
-        });
-
-        // 9. Assign commission if the technician is a Mitra (Role 4)
-        const techObj = technicians.find((t) => t.id === techId);
-        if (techObj && techObj.role === 4) {
-          const rate = mitraCommissions[techId] !== undefined ? mitraCommissions[techId] : 30;
-          const calculatedCommission = Math.round((total * rate) / 100);
-
-          await createCommission({
-            user_id: techId,
-            order_id: orderId,
-            base_amount: total,
-            rate_applied: rate,
-            commission_amount: calculatedCommission,
-            status: "unpaid",
-            notes: `Komisi Pelaksana Order ${createdOrder.id}`,
-          });
-        }
-      }
-
-      alert("Order berhasil dibuat!");
-      window.location.href = "/order";
-    } catch (error: any) {
+      // Redirect immediately – no alert
+      router.push("/order");
+    } catch (error: unknown) {
       console.error("Gagal membuat pesanan:", error);
-      alert(
-        error?.response?.data?.error ||
-          error?.message ||
-          "Terjadi kesalahan saat membuat pesanan.",
-      );
-    } finally {
+      const msg =
+        error instanceof Error
+          ? error.message
+          : "Terjadi kesalahan saat membuat pesanan.";
+      setToast({ type: "error", message: msg });
       setSubmitting(false);
     }
   }
 
   return (
     <main className="min-h-screen bg-slate-50 px-3 py-6 text-slate-800 sm:px-6 lg:px-8">
+      {/* Toast notification */}
+      {toast && (
+        <div
+          className={`fixed left-1/2 top-4 z-50 flex w-[90vw] max-w-md -translate-x-1/2 items-start gap-3 rounded-lg border px-4 py-3 shadow-lg ${
+            toast.type === "success"
+              ? "border-green-200 bg-green-50 text-green-800"
+              : "border-red-200 bg-red-50 text-red-800"
+          }`}
+        >
+          {toast.type === "success" ? (
+            <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-green-600" />
+          ) : (
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+          )}
+          <p className="flex-1 text-sm font-medium">{toast.message}</p>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            className="shrink-0 text-current opacity-60 hover:opacity-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
       <div className="mx-auto max-w-7xl">
         <div className="mb-6">
           <p className="mb-1 text-xs text-slate-500">Order / Buat baru</p>
