@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   try {
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
-    const type = formData.get("type") as "before" | "after" | null;
+    const type = formData.get("type") as "before" | "after" | "check_in" | "check_out" | null;
     const location = (formData.get("location") as string | null) || "Lokasi tidak diketahui";
     const timestamp = (formData.get("timestamp") as string | null) || new Date().toLocaleString("id-ID");
 
@@ -34,9 +34,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
-    // Determine target folder based on type
-    const folder = type === "after" ? "robocool/after" : "robocool/before";
-    const labelType = type === "after" ? "FOTO SESUDAH" : "FOTO SEBELUM";
+    // Determine target folder and label based on type
+    let folder = "robocool/before";
+    let labelType = "FOTO SEBELUM";
+    if (type === "after") {
+      folder = "robocool/after";
+      labelType = "FOTO SESUDAH";
+    } else if (type === "check_in") {
+      folder = "robocool/attendance";
+      labelType = "BUKTI CHECK-IN";
+    } else if (type === "check_out") {
+      folder = "robocool/attendance";
+      labelType = "BUKTI CHECK-OUT";
+    }
 
     // Read the file buffer
     const arrayBuffer = await file.arrayBuffer();

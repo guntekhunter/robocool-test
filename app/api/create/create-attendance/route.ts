@@ -10,6 +10,7 @@ export async function POST(req: NextRequest) {
       check_in_latitude,
       check_in_longitude,
       check_in_accuracy,
+      check_in_proof,
       status,
     } = body;
 
@@ -84,6 +85,7 @@ export async function POST(req: NextRequest) {
         check_in_latitude: check_in_latitude !== undefined ? check_in_latitude : null,
         check_in_longitude: check_in_longitude !== undefined ? check_in_longitude : null,
         check_in_accuracy: check_in_accuracy !== undefined ? check_in_accuracy : null,
+        check_in_proof: check_in_proof !== undefined ? check_in_proof : null,
         status: cand,
         created_at: serverIso,
         updated_at: serverIso,

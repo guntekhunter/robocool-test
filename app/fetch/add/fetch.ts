@@ -197,6 +197,7 @@ export type CreateAttendancePayload = {
   check_in_latitude?: number | null;
   check_in_longitude?: number | null;
   check_in_accuracy?: number | null;
+  check_in_proof?: string | null;
   status?: string;
 };
 

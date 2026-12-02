@@ -14,11 +14,12 @@ import {
   ShieldCheck,
   AlertCircle,
   X,
+  Camera,
 } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import { getAttendance, getServerTime } from "@/app/fetch/get/fetch";
 import { createAttendance } from "@/app/fetch/add/fetch";
-import { updateAttendance } from "@/app/fetch/update/fetch";
+import { updateAttendance, uploadOrderImage } from "@/app/fetch/update/fetch";
 import { APP_TIMEZONE, getTimezoneLabel } from "@/lib/config/timezone";
 
 export type AttendanceRecord = {
@@ -29,10 +30,12 @@ export type AttendanceRecord = {
   check_in_latitude: number | null;
   check_in_longitude: number | null;
   check_in_accuracy: number | null;
+  check_in_proof?: string | null;
   check_out_at: string | null;
   check_out_latitude: number | null;
   check_out_longitude: number | null;
   check_out_accuracy: number | null;
+  check_out_proof?: string | null;
   status: string;
   created_at?: string;
   updated_at?: string;
@@ -96,6 +99,9 @@ export default function AttendancePage() {
   );
   const [detectingGps, setDetectingGps] = useState(false);
   const watchIdRef = useRef<number | null>(null);
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofPreview, setProofPreview] = useState<string | null>(null);
+  const proofInputRef = useRef<HTMLInputElement | null>(null);
   // Notification banner state (replaces popup alert)
   const [notification, setNotification] = useState<{
     type: "success" | "error";
@@ -333,11 +339,40 @@ export default function AttendancePage() {
   const checkedOut = Boolean(todayRecord?.check_out_at);
 
   // Check In / Check Out Handler
+  const handleProofChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (proofPreview) {
+      URL.revokeObjectURL(proofPreview);
+    }
+    setProofFile(file);
+    setProofPreview(URL.createObjectURL(file));
+  };
+
+  const clearProof = () => {
+    if (proofPreview) {
+      URL.revokeObjectURL(proofPreview);
+    }
+    setProofFile(null);
+    setProofPreview(null);
+    if (proofInputRef.current) {
+      proofInputRef.current.value = "";
+    }
+  };
+
   const handleAttendance = async () => {
     if (!userId) {
       setNotification({
         type: "error",
         message: "Harap login terlebih dahulu untuk melakukan absensi.",
+      });
+      return;
+    }
+
+    if (!proofFile) {
+      setNotification({
+        type: "error",
+        message: "Harap unggah foto bukti absensi terlebih dahulu.",
       });
       return;
     }
@@ -359,6 +394,42 @@ export default function AttendancePage() {
         ]);
       }
 
+      // Pastikan nama lokasi tepat (bukan koordinat lat/lng)
+      let locationName = addressName.trim();
+      if (!locationName && loc) {
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${loc.latitude}&lon=${loc.longitude}`,
+            { headers: { "Accept-Language": "id" } },
+          );
+          if (res.ok) {
+            const data = await res.json();
+            if (data?.display_name) {
+              locationName = data.display_name;
+              setAddressName(data.display_name);
+            }
+          }
+        } catch {
+          // Abaikan jika gagal reverse geocode
+        }
+      }
+      if (!locationName) {
+        locationName = "Lokasi tidak diketahui";
+      }
+
+      const timestamp = new Intl.DateTimeFormat("id-ID", {
+        timeZone: APP_TIMEZONE,
+        dateStyle: "full",
+        timeStyle: "medium",
+      }).format(new Date(Date.now() + serverOffsetRef.current));
+
+      const uploadType = checkedIn ? "check_out" : "check_in";
+      const uploadRes = await uploadOrderImage(proofFile, uploadType, {
+        location: locationName,
+        timestamp,
+      });
+      const proofUrl = uploadRes.data.url;
+
       if (!checkedIn) {
         // Perform CHECK IN (Server automatically sets time & date from server clock)
         const res = await createAttendance({
@@ -367,6 +438,7 @@ export default function AttendancePage() {
           check_in_latitude: loc?.latitude ?? null,
           check_in_longitude: loc?.longitude ?? null,
           check_in_accuracy: loc?.accuracy ?? null,
+          check_in_proof: proofUrl,
         });
 
         // Optimistic UI update: jika respons data ada, langsung set state tanpa tunggu re-fetch
@@ -380,6 +452,7 @@ export default function AttendancePage() {
           await loadAttendanceData(userId);
         }
 
+        clearProof();
         setNotification({
           type: "success",
           message: "Check-in berhasil dicatat!",
@@ -392,6 +465,7 @@ export default function AttendancePage() {
           check_out_latitude: loc?.latitude ?? null,
           check_out_longitude: loc?.longitude ?? null,
           check_out_accuracy: loc?.accuracy ?? null,
+          check_out_proof: proofUrl,
         });
 
         if (res?.data?.data) {
@@ -404,6 +478,7 @@ export default function AttendancePage() {
           await loadAttendanceData(userId);
         }
 
+        clearProof();
         setNotification({
           type: "success",
           message: "Check-out berhasil dicatat!",
@@ -563,10 +638,70 @@ export default function AttendancePage() {
                 </p>
               </div>
 
+              {/* Photo Proof Upload */}
+              {!checkedOut && (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-slate-700">
+                      Foto Bukti {checkedIn ? "Check Out" : "Check In"}
+                    </span>
+                    {proofPreview && (
+                      <button
+                        type="button"
+                        onClick={clearProof}
+                        className="flex items-center gap-1 text-[10px] font-medium text-red-600 hover:text-red-700 cursor-pointer"
+                      >
+                        <X size={12} />
+                        Hapus
+                      </button>
+                    )}
+                  </div>
+
+                  <input
+                    ref={proofInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={handleProofChange}
+                    className="hidden"
+                  />
+
+                  {proofPreview ? (
+                    <div
+                      onClick={() => proofInputRef.current?.click()}
+                      className="relative overflow-hidden rounded-lg border border-slate-200 bg-white cursor-pointer"
+                    >
+                      <img
+                        src={proofPreview}
+                        alt="Preview bukti absensi"
+                        className="h-44 w-full object-cover"
+                      />
+                      <div className="bg-slate-900/70 px-2.5 py-1.5 text-[10px] text-white">
+                        Lokasi: {addressName || locationStatus}
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => proofInputRef.current?.click()}
+                      className="flex w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white py-5 text-slate-500 transition hover:border-blue-400 hover:text-blue-600 cursor-pointer"
+                    >
+                      <Camera size={22} />
+                      <span className="text-xs font-medium">
+                        Ambil / Unggah Foto Bukti
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        Tanggal & nama lokasi akan otomatis tertera pada foto
+                      </span>
+                    </button>
+                  )}
+                </div>
+              )}
+
               {/* Attendance Button */}
               <button
                 onClick={handleAttendance}
-                disabled={loading || checkedOut || fetchingData}
+                disabled={loading || checkedOut || fetchingData || !proofFile}
                 className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-xs font-semibold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer ${
                   checkedIn
                     ? "bg-orange-500 hover:bg-orange-600"

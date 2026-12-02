@@ -11,6 +11,7 @@ export async function PATCH(req: NextRequest) {
       check_out_latitude,
       check_out_longitude,
       check_out_accuracy,
+      check_out_proof,
       status,
     } = body;
 
@@ -46,6 +47,9 @@ export async function PATCH(req: NextRequest) {
     }
     if (check_out_accuracy !== undefined) {
       updateFields.check_out_accuracy = check_out_accuracy;
+    }
+    if (check_out_proof !== undefined) {
+      updateFields.check_out_proof = check_out_proof;
     }
     if (status) {
       updateFields.status = status;

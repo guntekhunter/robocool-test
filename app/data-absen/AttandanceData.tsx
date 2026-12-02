@@ -34,10 +34,12 @@ export type RawAttendance = {
   check_in_latitude: number | null;
   check_in_longitude: number | null;
   check_in_accuracy: number | null;
+  check_in_proof?: string | null;
   check_out_at: string | null;
   check_out_latitude: number | null;
   check_out_longitude: number | null;
   check_out_accuracy: number | null;
+  check_out_proof?: string | null;
   status: string;
   created_at?: string;
   updated_at?: string;
@@ -71,6 +73,8 @@ export type AttendanceItem = {
   checkOut: string | null;
   checkInLocation: string;
   checkOutLocation: string;
+  checkInProof?: string | null;
+  checkOutProof?: string | null;
   rawStatus: string;
   status: "Hadir" | "Terlambat" | "Belum Check Out" | "Tidak Hadir" | "Libur / Izin";
 };
@@ -276,6 +280,8 @@ export default function AttendanceData() {
         checkOut: checkOutTime !== "--:--" ? checkOutTime : null,
         checkInLocation: checkInLoc,
         checkOutLocation: checkOutLoc,
+        checkInProof: r.check_in_proof ?? null,
+        checkOutProof: r.check_out_proof ?? null,
         rawStatus: r.status,
         status,
       });
@@ -1528,19 +1534,28 @@ export default function AttendanceData() {
                   {
                     label: "Lokasi Check In (GPS)",
                     location: selectedRecord.checkInLocation,
+                    time: selectedRecord.checkIn,
+                    proof: selectedRecord.checkInProof,
                   },
                   {
                     label: "Lokasi Check Out (GPS)",
                     location: selectedRecord.checkOutLocation,
+                    time: selectedRecord.checkOut,
+                    proof: selectedRecord.checkOutProof,
                   },
                 ].map((loc) => (
                   <div
                     key={loc.label}
                     className="rounded-lg border border-slate-200 p-3"
                   >
-                    <p className="text-[10px] font-medium text-slate-600">
-                      {loc.label}
-                    </p>
+                    <div className="flex items-center justify-between">
+                      <p className="text-[10px] font-medium text-slate-600">
+                        {loc.label}
+                      </p>
+                      <span className="text-[10px] font-semibold text-slate-700">
+                        {loc.time || "--:--"}
+                      </span>
+                    </div>
                     <p className="mt-1 break-all text-[10px] text-slate-500">
                       {loc.location || "Lokasi belum tercatat"}
                     </p>
@@ -1553,6 +1568,23 @@ export default function AttendanceData() {
                         <MapPin size={12} />
                         Buka di Google Maps
                       </button>
+                    )}
+                    {loc.proof && (
+                      <div className="mt-2.5 overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                        <a
+                          href={loc.proof}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block"
+                          title="Klik untuk lihat ukuran penuh"
+                        >
+                          <img
+                            src={loc.proof}
+                            alt={`Bukti ${loc.label}`}
+                            className="h-44 w-full object-cover transition hover:opacity-90"
+                          />
+                        </a>
+                      </div>
                     )}
                   </div>
                 ))}

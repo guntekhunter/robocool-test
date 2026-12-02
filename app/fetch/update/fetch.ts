@@ -28,7 +28,7 @@ export const updateOrderImage = async (data: UpdateOrderImagePayload) => {
 
 export const uploadOrderImage = async (
   file: File,
-  type: "before" | "after",
+  type: "before" | "after" | "check_in" | "check_out",
   metadata?: { location?: string; timestamp?: string }
 ) => {
   const formData = new FormData();
@@ -64,6 +64,7 @@ export type UpdateAttendancePayload = {
   check_out_latitude?: number | null;
   check_out_longitude?: number | null;
   check_out_accuracy?: number | null;
+  check_out_proof?: string | null;
   status?: string;
 };
 
