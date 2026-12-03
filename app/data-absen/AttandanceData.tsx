@@ -1581,7 +1581,7 @@ export default function AttendanceData() {
                           <img
                             src={loc.proof}
                             alt={`Bukti ${loc.label}`}
-                            className="h-44 w-full object-cover transition hover:opacity-90"
+                            className="max-h-72 w-full object-contain transition hover:opacity-90"
                           />
                         </a>
                       </div>
