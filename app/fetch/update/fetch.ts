@@ -29,13 +29,14 @@ export const updateOrderImage = async (data: UpdateOrderImagePayload) => {
 export const uploadOrderImage = async (
   file: File,
   type: "before" | "after" | "check_in" | "check_out",
-  metadata?: { location?: string; timestamp?: string }
+  metadata?: { location?: string; timestamp?: string; skipWatermark?: boolean }
 ) => {
   const formData = new FormData();
   formData.append("file", file);
   formData.append("type", type);
   if (metadata?.location) formData.append("location", metadata.location);
   if (metadata?.timestamp) formData.append("timestamp", metadata.timestamp);
+  if (metadata?.skipWatermark) formData.append("skipWatermark", "true");
 
   return await axios.post<{ url: string; publicId: string; folder: string }>(
     "/api/upload",

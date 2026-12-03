@@ -480,9 +480,78 @@ export default function AttendancePage() {
       }).format(new Date(Date.now() + serverOffsetRef.current));
 
       const uploadType = checkedIn ? "check_out" : "check_in";
-      const uploadRes = await uploadOrderImage(proofFile, uploadType, {
+      const label = checkedIn ? "BUKTI CHECK-OUT | ROBOCOOL" : "BUKTI CHECK-IN | ROBOCOOL";
+
+      // Stamp watermark on client canvas so text always renders cleanly without server font issues
+      const stampedFile = await new Promise<File>((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(proofFile);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const canvas = document.createElement("canvas");
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            resolve(proofFile);
+            return;
+          }
+          ctx.drawImage(img, 0, 0);
+
+          const barHeight = Math.max(70, Math.round(img.height * 0.1));
+          const fontSizeTitle = Math.max(14, Math.round(barHeight * 0.24));
+          const fontSizeSub = Math.max(11, Math.round(barHeight * 0.19));
+
+          const grad = ctx.createLinearGradient(0, img.height - barHeight, 0, img.height);
+          grad.addColorStop(0, "rgba(15, 23, 42, 0.72)");
+          grad.addColorStop(1, "rgba(15, 23, 42, 0.92)");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, img.height - barHeight, img.width, barHeight);
+
+          ctx.fillStyle = "#2563eb";
+          ctx.fillRect(0, img.height - barHeight, img.width, 3);
+
+          const padX = 16;
+          ctx.fillStyle = "#38bdf8";
+          ctx.font = `bold ${fontSizeTitle}px sans-serif`;
+          ctx.fillText(label, padX, img.height - barHeight + Math.round(barHeight * 0.32));
+
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = `500 ${fontSizeSub}px sans-serif`;
+          ctx.fillText(`WAKTU : ${timestamp}`, padX, img.height - barHeight + Math.round(barHeight * 0.6));
+
+          ctx.fillStyle = "#cbd5e1";
+          ctx.font = `400 ${fontSizeSub}px sans-serif`;
+          ctx.fillText(`LOKASI: ${locationName}`, padX, img.height - barHeight + Math.round(barHeight * 0.86), img.width - padX * 2);
+
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) {
+                resolve(proofFile);
+                return;
+              }
+              resolve(
+                new File([blob], proofFile.name.replace(/\.\w+$/, ".jpg"), {
+                  type: "image/jpeg",
+                  lastModified: Date.now(),
+                }),
+              );
+            },
+            "image/jpeg",
+            0.85,
+          );
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve(proofFile);
+        };
+        img.src = url;
+      });
+
+      const uploadRes = await uploadOrderImage(stampedFile, uploadType, {
         location: locationName,
         timestamp,
+        skipWatermark: true,
       });
       const proofUrl = uploadRes.data.url;
 

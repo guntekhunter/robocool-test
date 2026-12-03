@@ -29,6 +29,7 @@ export async function POST(req: Request) {
     const type = formData.get("type") as "before" | "after" | "check_in" | "check_out" | null;
     const location = (formData.get("location") as string | null) || "Lokasi tidak diketahui";
     const timestamp = (formData.get("timestamp") as string | null) || new Date().toLocaleString("id-ID");
+    const skipWatermark = formData.get("skipWatermark") === "true";
 
     if (!file) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
@@ -60,6 +61,31 @@ export async function POST(req: Request) {
 
     const width = info.width || 1200;
     const height = info.height || 800;
+
+    if (skipWatermark) {
+      const webpBuffer = await sharp(resizedBuffer).webp({ quality: 80 }).toBuffer();
+      const base64Data = `data:image/webp;base64,${webpBuffer.toString("base64")}`;
+      const uploadResult = await new Promise<UploadApiResponse>((resolve, reject) => {
+        cloudinary.uploader.upload(
+          base64Data,
+          {
+            folder: folder,
+            format: "webp",
+            resource_type: "image",
+          },
+          (error, result) => {
+            if (error || !result) reject(error);
+            else resolve(result);
+          }
+        );
+      });
+      return NextResponse.json({
+        url: uploadResult.secure_url,
+        publicId: uploadResult.public_id,
+        folder: uploadResult.folder,
+        format: uploadResult.format,
+      });
+    }
 
     // Overlay marquee watermark bar at the bottom
     const barHeight = Math.max(70, Math.round(height * 0.085));
