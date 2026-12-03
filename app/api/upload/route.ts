@@ -52,14 +52,14 @@ export async function POST(req: Request) {
     const arrayBuffer = await file.arrayBuffer();
     const inputBuffer = Buffer.from(arrayBuffer);
 
-    // Initial pass: Auto-rotate and normalize size
-    const baseSharp = sharp(inputBuffer)
+    // Initial pass: Auto-rotate and normalize size, then read actual output dimensions
+    const { data: resizedBuffer, info } = await sharp(inputBuffer)
       .rotate()
-      .resize({ width: 1920, height: 1920, fit: "inside", withoutEnlargement: true });
+      .resize({ width: 1920, height: 1920, fit: "inside", withoutEnlargement: true })
+      .toBuffer({ resolveWithObject: true });
 
-    const metadata = await baseSharp.metadata();
-    const width = metadata.width || 1200;
-    const height = metadata.height || 800;
+    const width = info.width || 1200;
+    const height = info.height || 800;
 
     // Overlay marquee watermark bar at the bottom
     const barHeight = Math.max(70, Math.round(height * 0.085));
@@ -96,7 +96,7 @@ export async function POST(req: Request) {
     `);
 
     // Composite the watermark bar onto the bottom and convert to WebP
-    const webpBuffer = await baseSharp
+    const webpBuffer = await sharp(resizedBuffer)
       .composite([
         {
           input: svgWatermark,
