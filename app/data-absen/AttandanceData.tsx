@@ -1486,10 +1486,10 @@ export default function AttendanceData() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="attendance-detail-title"
-              className="w-full max-w-md rounded-xl border border-slate-200 bg-white shadow-xl"
+              className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+              <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3">
                 <h3
                   id="attendance-detail-title"
                   className="text-sm font-semibold text-slate-800"
@@ -1499,13 +1499,13 @@ export default function AttendanceData() {
                 <button
                   type="button"
                   onClick={() => setSelectedRecord(null)}
-                  className="text-xs text-slate-500 hover:text-slate-800"
+                  className="rounded-md px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                 >
                   Tutup
                 </button>
               </div>
 
-              <div className="space-y-4 p-4">
+              <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
                 <div>
                   <p className="text-sm font-semibold text-slate-900">
                     {selectedRecord.name}
