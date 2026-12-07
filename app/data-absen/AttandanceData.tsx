@@ -192,6 +192,9 @@ export default function AttendanceData() {
   const [usersList, setUsersList] = useState<UserItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRecord, setSelectedRecord] = useState<AttendanceItem | null>(null);
+  const [selectedEmployee, setSelectedEmployee] = useState<
+    (typeof employeeSummaryList)[number] | null
+  >(null);
 
   // Fetch both attendance and users from backend API
   const fetchData = async () => {
@@ -964,6 +967,135 @@ export default function AttendanceData() {
           </div>
         )}
 
+        {selectedEmployee && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+            onClick={() => setSelectedEmployee(null)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="employee-attendance-detail-title"
+              className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3">
+                <div>
+                  <h3
+                    id="employee-attendance-detail-title"
+                    className="text-sm font-semibold text-slate-800"
+                  >
+                    Riwayat Kehadiran — {selectedEmployee.name}
+                  </h3>
+                  <p className="mt-0.5 text-[10px] text-slate-500">
+                    {selectedEmployee.role}
+                    {selectedEmployee.email ? ` · ${selectedEmployee.email}` : ""}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedEmployee(null)}
+                  className="rounded-md px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                >
+                  Tutup
+                </button>
+              </div>
+
+              <div className="grid shrink-0 grid-cols-4 gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-2.5 text-center">
+                <div className="rounded-lg bg-white p-2 border border-slate-100">
+                  <p className="text-[9px] text-slate-500">Tepat Waktu</p>
+                  <p className="text-xs font-bold text-emerald-600">
+                    {selectedEmployee.presentCount}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-white p-2 border border-slate-100">
+                  <p className="text-[9px] text-slate-500">Terlambat</p>
+                  <p className="text-xs font-bold text-amber-600">
+                    {selectedEmployee.lateCount}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-white p-2 border border-slate-100">
+                  <p className="text-[9px] text-slate-500">Belum Check Out</p>
+                  <p className="text-xs font-bold text-blue-600">
+                    {selectedEmployee.incompleteCount}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-white p-2 border border-slate-100">
+                  <p className="text-[9px] text-slate-500">Tidak Hadir</p>
+                  <p className="text-xs font-bold text-rose-600">
+                    {selectedEmployee.absentDays}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto overscroll-contain">
+                <table className="w-full text-left">
+                  <thead className="sticky top-0 bg-slate-50 border-b border-slate-100">
+                    <tr>
+                      <th className="px-4 py-2.5 text-[9px] font-semibold tracking-wide text-slate-500">
+                        TANGGAL
+                      </th>
+                      <th className="px-4 py-2.5 text-[9px] font-semibold tracking-wide text-slate-500">
+                        CHECK IN
+                      </th>
+                      <th className="px-4 py-2.5 text-[9px] font-semibold tracking-wide text-slate-500">
+                        CHECK OUT
+                      </th>
+                      <th className="px-4 py-2.5 text-[9px] font-semibold tracking-wide text-slate-500">
+                        STATUS
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {allDateStrings.map((dateStr) => {
+                      const rec = rawRecords.find(
+                        (r) =>
+                          String(r.user_id) === String(selectedEmployee.id) &&
+                          r.attendance_date === dateStr
+                      );
+                      const dayStatus: AttendanceItem["status"] = rec
+                        ? mapDisplayStatus(
+                            rec.status,
+                            rec.check_in_at,
+                            rec.check_out_at
+                          )
+                        : isDateFreeDay(dateStr)
+                          ? "Libur / Izin"
+                          : "Tidak Hadir";
+
+                      return (
+                        <tr key={dateStr} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-2.5 text-[11px] text-slate-700">
+                            <span className="font-medium text-slate-800">
+                              {formatDate(dateStr)}
+                            </span>{" "}
+                            <span className="text-[10px] text-slate-400">
+                              ({getDayName(dateStr)})
+                            </span>
+                          </td>
+                          <td className="px-4 py-2.5 text-[11px] font-medium text-slate-700">
+                            {formatTimeOnly(rec?.check_in_at)}
+                          </td>
+                          <td className="px-4 py-2.5 text-[11px] font-medium text-slate-700">
+                            {formatTimeOnly(rec?.check_out_at)}
+                          </td>
+                          <td className="px-4 py-2.5">
+                            <span
+                              className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-medium ${statusStyle[dayStatus]}`}
+                            >
+                              {dayStatus}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Summary Metrics Bar */}
         <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
           <div className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm">
@@ -1376,7 +1508,8 @@ export default function AttendanceData() {
                   {employeeSummaryList.map((emp) => (
                     <tr
                       key={emp.id}
-                      className="transition hover:bg-slate-50/70"
+                      onClick={() => setSelectedEmployee(emp)}
+                      className="cursor-pointer transition hover:bg-slate-50/70"
                     >
                       <td className="px-3 py-3">
                         <div className="flex items-center gap-2.5">
@@ -1599,6 +1732,135 @@ export default function AttendanceData() {
                     {selectedRecord.status}
                   </span>
                 </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {selectedEmployee && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+            onClick={() => setSelectedEmployee(null)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="employee-attendance-detail-title"
+              className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3">
+                <div>
+                  <h3
+                    id="employee-attendance-detail-title"
+                    className="text-sm font-semibold text-slate-800"
+                  >
+                    Riwayat Kehadiran — {selectedEmployee.name}
+                  </h3>
+                  <p className="mt-0.5 text-[10px] text-slate-500">
+                    {selectedEmployee.role}
+                    {selectedEmployee.email ? ` · ${selectedEmployee.email}` : ""}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedEmployee(null)}
+                  className="rounded-md px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                >
+                  Tutup
+                </button>
+              </div>
+
+              <div className="grid shrink-0 grid-cols-4 gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-2.5 text-center">
+                <div className="rounded-lg bg-white p-2 border border-slate-100">
+                  <p className="text-[9px] text-slate-500">Tepat Waktu</p>
+                  <p className="text-xs font-bold text-emerald-600">
+                    {selectedEmployee.presentCount}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-white p-2 border border-slate-100">
+                  <p className="text-[9px] text-slate-500">Terlambat</p>
+                  <p className="text-xs font-bold text-amber-600">
+                    {selectedEmployee.lateCount}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-white p-2 border border-slate-100">
+                  <p className="text-[9px] text-slate-500">Belum Check Out</p>
+                  <p className="text-xs font-bold text-blue-600">
+                    {selectedEmployee.incompleteCount}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-white p-2 border border-slate-100">
+                  <p className="text-[9px] text-slate-500">Tidak Hadir</p>
+                  <p className="text-xs font-bold text-rose-600">
+                    {selectedEmployee.absentDays}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto overscroll-contain">
+                <table className="w-full text-left">
+                  <thead className="sticky top-0 bg-slate-50 border-b border-slate-100">
+                    <tr>
+                      <th className="px-4 py-2.5 text-[9px] font-semibold tracking-wide text-slate-500">
+                        TANGGAL
+                      </th>
+                      <th className="px-4 py-2.5 text-[9px] font-semibold tracking-wide text-slate-500">
+                        CHECK IN
+                      </th>
+                      <th className="px-4 py-2.5 text-[9px] font-semibold tracking-wide text-slate-500">
+                        CHECK OUT
+                      </th>
+                      <th className="px-4 py-2.5 text-[9px] font-semibold tracking-wide text-slate-500">
+                        STATUS
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {allDateStrings.map((dateStr) => {
+                      const rec = rawRecords.find(
+                        (r) =>
+                          String(r.user_id) === String(selectedEmployee.id) &&
+                          r.attendance_date === dateStr
+                      );
+                      const dayStatus: AttendanceItem["status"] = rec
+                        ? mapDisplayStatus(
+                            rec.status,
+                            rec.check_in_at,
+                            rec.check_out_at
+                          )
+                        : isDateFreeDay(dateStr)
+                          ? "Libur / Izin"
+                          : "Tidak Hadir";
+
+                      return (
+                        <tr key={dateStr} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-2.5 text-[11px] text-slate-700">
+                            <span className="font-medium text-slate-800">
+                              {formatDate(dateStr)}
+                            </span>{" "}
+                            <span className="text-[10px] text-slate-400">
+                              ({getDayName(dateStr)})
+                            </span>
+                          </td>
+                          <td className="px-4 py-2.5 text-[11px] font-medium text-slate-700">
+                            {formatTimeOnly(rec?.check_in_at)}
+                          </td>
+                          <td className="px-4 py-2.5 text-[11px] font-medium text-slate-700">
+                            {formatTimeOnly(rec?.check_out_at)}
+                          </td>
+                          <td className="px-4 py-2.5">
+                            <span
+                              className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-medium ${statusStyle[dayStatus]}`}
+                            >
+                              {dayStatus}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
