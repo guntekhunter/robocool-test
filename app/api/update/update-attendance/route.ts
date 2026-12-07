@@ -55,6 +55,19 @@ export async function PATCH(req: NextRequest) {
       updateFields.status = status;
     }
 
+    // If check-out is after 16:59 in APP_TIMEZONE, set status to "present"
+    const timeParts = new Intl.DateTimeFormat("en-US", {
+      timeZone: APP_TIMEZONE,
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(serverNow);
+    const serverHour = Number(
+      timeParts.find((p) => p.type === "hour")?.value ?? 0
+    );
+    if (serverHour >= 17) {
+      updateFields.status = "present";
+    }
+
     let query = supabase.from("attendance").update(updateFields);
 
     if (id) {
